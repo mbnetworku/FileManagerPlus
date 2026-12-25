@@ -155,7 +155,7 @@ Read the [security policy](SECURITY.md) for download verification, current limit
 
 **3.4.0 is the current download.** Version **4.1** is in this source code and builds as a signed release; it is not published yet.
 
-Checks on one Android 12 TV, with disposable files and remote keys: opening folders, copy and paste, rename, new folder, make and unpack ZIP, Trash and restore, search, sort, list and grid view, selecting several files, favorites, photo, PDF, Word and Excel viewers, video preview, sound playback, extracting single-file and split apps, and disabling and enabling an app. The built-in self-test also passes on internal and USB storage.
+Checks on one Android 12 TV, with disposable files and remote keys: opening folders, copy and paste, rename, new folder, make and unpack ZIP, Trash and restore, search, sort, list and grid view, selecting several files, favorites, photo, PDF, Word and Excel viewers, video preview and trimming, sound playback, extracting single-file and split apps, and disabling and enabling an app. The built-in self-test also passes on internal and USB storage.
 
 The touch layout of 4.1 was checked by an automatic test on a phone-sized display in memory: browsing, actions, selecting, copy and paste, tiles, turning the phone, Settings and the device choice, Apps, photo and PDF gestures, spreadsheet, slides, Word, the photo editor, and video trimming. **It has not been used on a real phone yet.**
 

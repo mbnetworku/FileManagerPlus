@@ -86,6 +86,10 @@ Found by the new phone test and fixed: the PowerPoint viewer answered "The prese
 
 A phone does not let an app reach its own debugging service unless a computer ran `adb tcpip 5555` since the last restart. The Apps screen explains that and offers Android's App info page instead.
 
-Checked: the self-test on the TV (41 checks, all passed) and all five parts of `PhoneTest` (all passed): list, tiles, actions, select, copy and paste, turning, Settings and the device choice, Apps, Trash, Network, Duplicates, text editor, photo and PDF gestures, spreadsheet, slides, Word, photo editor with crop, adjust, filter preview, draw and save, player, and video trimming. With the remote on the TV: the main screen with the new name, photo zoom and movement, and PowerPoint slides. With the remote on it, the trim bar was dark on blue; that is fixed in the code.
+Checked: the self-test on the TV (41 checks, all passed) and all five parts of `PhoneTest` (all passed): list, tiles, actions, select, copy and paste, turning, Settings and the device choice, Apps, Trash, Network, Duplicates, text editor, photo and PDF gestures, spreadsheet, slides, Word, photo editor with crop, adjust, filter preview, draw and save, player, and video trimming. With the remote on the TV: the main screen with the new name, photo zoom and movement, and PowerPoint slides. With the remote on it, the trim bar was dark on blue; after the colour fix it is readable, and trimming a 6-second clip to 0:02-0:04 with remote keys saved the new file.
 
-Still open: a real phone or tablet, network servers, disabling an app on a phone, adding text in the photo editor by touch, and trimming a video with the remote after the colour fix.
+Installed on the TV on December 25, 2026 at 15:06, as an update from 4.0.3 through the file manager and the Android installer: 4.1.0 (47), opened without a crash. The debug app and all test files were removed from the TV afterwards.
+
+In the video editor, DOWN from the trim bar lands on Set END here; Set START here is one step LEFT.
+
+Still open: a real phone or tablet, network servers, disabling an app on a phone, and adding text in the photo editor by touch.
