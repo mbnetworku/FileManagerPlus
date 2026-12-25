@@ -1,66 +1,78 @@
 <div align="center">
 
-# File Manager Plus
+<img src="docs/assets/banner.svg" alt="File Manager Plus: your files on Android TV, phones and tablets" width="100%">
 
-### Your files. On your TV and your phone.
+### One file manager for Android TV, phones and tablets
 
-One app for **Android TV, phones and tablets**. It recognises the device and shows a remote-control or a touch layout, in a white frosted-glass design. (Formerly MB File Manager TV.)
+Browse, copy, archive, read documents, connect to servers, and extract or disable apps. Use a remote on your TV, or your finger on a phone or tablet.
 
-<a href="https://github.com/mbnetworku/MBFileManagerTV/releases/latest/download/MBFileManagerTV.apk">
+<a href="https://github.com/mbnetworku/FileManagerPlus/releases/latest/download/MBFileManagerTV.apk">
   <img src="docs/assets/download-apk.svg" alt="Download the latest Android APK" width="280" height="64">
 </a>
 
-**Android 5.0+ · ARM 32-bit & 64-bit · Current release: 4.1.0**
+Current release **4.1.0** · Android 5.0 or newer · ARM 32-bit and 64-bit · [All releases](https://github.com/mbnetworku/FileManagerPlus/releases)
 
-[Release notes](https://github.com/mbnetworku/MBFileManagerTV/releases/latest) · [Installation](#install-on-your-tv-or-phone) · [TV controls](#use-your-tv-remote) · [Security](SECURITY.md) · [Report a bug](https://github.com/mbnetworku/MBFileManagerTV/issues)
+[Install](#install) · [Use it](#use-it) · [Features](#features) · [Security](SECURITY.md) · [Report a bug](https://github.com/mbnetworku/FileManagerPlus/issues)
 
 </div>
 
 ---
 
-## Start with your files
+## Why File Manager Plus
 
-Browse internal storage, USB drives, and supported SD cards. A details panel previews the file under the cursor and offers its actions one press away. Switch between a list and a grid, find a document, open a video, or copy files to another drive without leaving the app.
+- **One app, two layouts.** On a TV it shows a remote-control layout; on a phone or tablet, a touch layout. It detects the device by itself, and you can change that in **Settings → Device type**.
+- **The same functions in both.** The phone layout has been checked by an automatic test on a phone-sized screen. It has not yet been used on a real phone; see [Status](#status).
+- **Your files and your servers.** Browse internal storage, USB drives, and SD cards, and connect to SMB, FTP, FTPS, SFTP, and WebDAV servers that you run or have access to.
+- **Clear about limits.** The [security policy](SECURITY.md) lists what is not yet encrypted or verified, and the [test history](AI_MEMORY.md) lists what has been tested on a device.
 
-| Organize | Open & edit | Connect |
+## Features
+
+| Files | Documents and media | Connections and apps |
 | --- | --- | --- |
-| Copy, move, rename, and select multiple files | PDF, image, audio, and video viewers | SMB / Windows shares and NAS |
-| Search, sort, favorites, and library categories | Office document previews and a text editor | FTP, FTPS, and SFTP servers |
-| Trash with restore, plus a duplicate finder | Photo editing and video trim / shrink tools | WebDAV servers |
-| ZIP creation and archive extraction | APK, APKM, APKS, and XAPK installation | Optional phone keyboard over your local network |
-| Extract an installed app as an APK | Disable or enable apps, with your approval | |
+| Copy, move, rename, and select many files | PDF, image, audio, and video viewers | SMB / Windows shares and NAS |
+| Search, sort, favorites, and library categories | Office previews (DOCX, XLSX, PPTX, OpenDocument, CSV) and a text editor | FTP, FTPS, SFTP, and WebDAV servers |
+| Trash with restore, and a duplicate finder | Photo editing; video trim and shrink | Optional phone keyboard over your local network |
+| ZIP creation and archive extraction | APK, APKM, APKS, and XAPK installation | Extract, disable, or enable installed apps, with your approval |
 
-**New in 4.1:** the new name and icon, a white frosted-glass design, a details panel with previews, a new Apps screen that can extract, disable, and enable apps, a Settings screen, a new photo viewer with zoom, turn, and slideshow, and a complete touch layout for phones and tablets.
+On a TV, a details panel previews the file under the cursor and shows its actions. On a phone or tablet, the three dots next to each file do the same. Switch between list and grid views, and copy files to another drive without leaving the app.
 
-**In 3.4.0:** check for updates inside the app, and extract installed apps from the Apps screen.
+## What's new in 4.1.0
 
-**In 3.3.9:** install ZIP-based APKM bundles through Android's installer, follow the device's appearance automatically, or choose Light or Dark yourself.
+- **New name and icon:** File Manager Plus, with a glass folder icon.
+- **New look:** white frosted glass with one blue highlight. A Dark theme is in **Settings → Theme**.
+- **Phones and tablets:** a complete touch layout, with swipe, pinch to zoom, and touch editing of photos and videos.
+- **Apps screen:** extract an installed app as an `.apk` (or `.apks` for an app in several parts), and disable or enable it.
+- **Fixed:** PowerPoint (`.pptx`) files did not open; the viewer said "The presentation has no slides".
 
-## Install on your TV or phone
+Earlier: 3.4.0 added update checks inside the app, and 3.3.9 added APKM installation.
 
-1. **[Download MBFileManagerTV.apk](https://github.com/mbnetworku/MBFileManagerTV/releases/latest/download/MBFileManagerTV.apk).** This is the app installer; GitHub's “Source code” ZIP is for developers.
-2. Transfer the APK to your TV's **Download** folder or a USB drive. On a phone, open it from Downloads.
-3. Open the APK in your existing file manager. If Android asks, allow that file manager to install apps, then choose **Install** or **Update**.
-4. Open **File Manager Plus** from your apps (versions up to 3.4.0 were called **MB File Manager TV**). Grant storage access when prompted so it can show and manage your files.
+## Install
 
-Install updates over the existing app using the same signing key. If Android rejects an update, check the error before uninstalling: uninstalling removes app settings and saved connections. Device-managed installation restrictions must be handled through the device's supported settings or administrator.
+1. **[Download MBFileManagerTV.apk](https://github.com/mbnetworku/FileManagerPlus/releases/latest/download/MBFileManagerTV.apk).** This is the app installer. GitHub's "Source code" ZIP is for developers.
+2. Copy the APK to your TV's **Download** folder or a USB drive. On a phone, open it from Downloads.
+3. Open the APK in your file manager. If Android asks, allow that app to install apps, then choose **Install** or **Update**.
+4. Open **File Manager Plus** and grant storage access when asked. Versions up to 3.4.0 were called **MB File Manager TV**.
 
-The release includes **ARM64 and ARMv7** native libraries. It does not include x86 emulator libraries. Storage access and USB write support depend on the Android version, device firmware, and drive format.
+Updates install over the existing app with the same signing key. If Android rejects an update, read the error before you uninstall: uninstalling deletes app settings and saved connections. Restrictions set by a device's administrator must be changed through that administrator.
+
+The release includes ARM64 and ARMv7 native libraries, but no x86 emulator libraries. Storage access and USB writing depend on the Android version, the device firmware, and the drive format.
 
 <details>
 <summary><strong>Check your download</strong></summary>
 
-Each release includes [SHA256SUMS.txt](https://github.com/mbnetworku/MBFileManagerTV/releases/latest/download/SHA256SUMS.txt). On Windows, run this in the folder containing the downloaded APK:
+Each release includes [SHA256SUMS.txt](https://github.com/mbnetworku/FileManagerPlus/releases/latest/download/SHA256SUMS.txt). On Windows, run this in the folder with the downloaded APK:
 
 ```powershell
 Get-FileHash .\MBFileManagerTV.apk -Algorithm SHA256
 ```
 
-Compare the result with the checksum file from the same release. Matching values confirm that the download matches that release asset; they are not a malware scan.
+Compare the result with the checksum file from the same release. A match confirms that your copy is the release asset. It is not a malware scan.
 
 </details>
 
-## Use your TV remote
+## Use it
+
+### On a TV with a remote
 
 | Control | Action |
 | --- | --- |
@@ -74,18 +86,7 @@ Compare the result with the checksum file from the same release. Matching values
 | Select in the toolbar | Enter multi-select, then press OK on the files you want |
 | Side panel | Open drives, library views, Apps, Network, Duplicates, Trash, and Settings |
 
-On a phone, tap to open and hold an item for its actions.
-
-### Copy or move a file
-
-1. Highlight a file and choose **Copy** or **Move** from its actions. Use **Select** first for several files.
-2. Open the destination folder, including a USB drive if needed.
-3. Choose **Paste**. If names clash, choose **Replace**, **Skip**, or **Keep both**.
-4. Wait for the transfer to finish before unplugging a drive. Use the progress dialog to cancel a running transfer.
-
-Local moves remove a source only after its copy succeeds. Local replacements stage the new file before replacing the old one, so they need extra free space. Keep backups of important files; **Delete forever** and **Empty Trash** cannot be undone by the app.
-
-### Use it on a phone or tablet
+### On a phone or tablet
 
 | Touch | What it does |
 | --- | --- |
@@ -96,49 +97,47 @@ Local moves remove a source only after its copy succeeds. Local replacements sta
 | Swipe, pinch, or double tap | Next page or picture, and zoom, in the photo and PDF viewers |
 | Drag | Crop, draw, and place text in the photo editor; choose the part to keep in the video editor; scroll a spreadsheet |
 
-### TV or phone layout
+### Layout and appearance
 
-The app finds out by itself whether it runs on a TV. If it gets that wrong, for example on a TV box that calls itself a tablet, open **Settings → Device type** and choose **TV with a remote control** or **Phone or tablet with touch**. The change takes effect at once.
+The app decides by itself whether it runs on a TV, using the device's TV mode and features, its touchscreen, battery, and phone hardware. If it guesses wrong, for example on a TV box that calls itself a tablet, open **Settings → Device type** and choose **TV with a remote control** or **Phone or tablet with touch**. The change applies at once.
 
-### Choose your appearance
+Open **Settings → Theme** to choose **White glass** (the standard) or **Dark**. The app always starts with White glass and does not follow the device's dark setting. On Android 12 and newer, the screen behind a menu is blurred; older versions use a more solid menu.
 
-Open **Settings → Theme** in the side panel (version 4.1):
+### Copy or move a file
 
-| Setting | Result |
-| --- | --- |
-| White glass (standard) | White frosted panels on a soft silver background |
-| Dark | Smoke-coloured glass on a dark background |
+1. Highlight a file and choose **Copy** or **Move** from its actions. Use **Select** first for several files.
+2. Open the destination folder, including a USB drive if needed.
+3. Choose **Paste**. If names clash, choose **Replace**, **Skip**, or **Keep both**.
+4. Wait for the transfer to finish before unplugging a drive. Use the progress dialog to cancel a running transfer.
 
-The app always starts with White glass and does not follow the device's dark setting. On Android 12 and newer, the screen behind a menu is blurred; older versions use a more solid menu instead.
+Local moves remove the source only after its copy succeeds. Local replacements stage the new file before replacing the old one, so they need extra free space. Keep backups of important files: **Delete forever** and **Empty Trash** cannot be undone.
 
 ### Extract, disable, or enable an app
 
-Open **Apps** in the side panel and choose an app (version 4.1):
+Open **Apps** in the side panel and choose an app:
 
 - **Extract** saves a copy of the installed app. A normal app becomes one `.apk`; an app made of several parts becomes one `.apks` file. Choose internal storage (`Download/Extracted Apps`) or a USB drive. Only share apps you are allowed to share.
-- **Disable** stops an app and hides it without removing its data. **Enable** brings it back. Android does not let a normal app do this, so File Manager Plus uses the device's own debugging service: turn on USB or network debugging in Developer options, then choose **Allow** when Android asks. [What this permission means](SECURITY.md).
-- On a **phone**, that service is closed to apps until a computer opens it once with `adb tcpip 5555`, and it closes again when the phone restarts. Without a computer, the app opens Android's own App info page, where many built-in apps can be disabled.
+- **Disable** stops an app and hides it without removing its data. **Enable** brings it back. Android does not let a normal app do this, so File Manager Plus uses the device's own debugging service. Turn on USB or network debugging in Developer options, then choose **Allow** when Android asks. [What this permission means](SECURITY.md#file-and-package-access).
+- On a **phone**, that service is closed to apps until a computer opens it once with `adb tcpip 5555`, and it closes again when the phone restarts. Without a computer, the app opens Android's App info page, where many built-in apps can be disabled.
 - The home screen, keyboard, Settings, and core system apps are protected and cannot be disabled here.
 
 ### Install an APKM, APKS, or XAPK
 
-Open the file, or choose **Install** from its actions. File Manager Plus sends the base and split APKs to Android as one installation session. Review Android's confirmation to finish.
+Open the file, or choose **Install** from its actions. File Manager Plus sends the base and split APKs to Android as one installation session, and you review Android's confirmation to finish. ZIP-based bundles are supported; older encrypted APKM files are not. Installing a bundle does not make a phone-only app suitable for a TV remote.
 
-This supports **ZIP-based files**. Older encrypted APKM formats are not supported. Android checks package signatures and device compatibility; installing a bundle does not make a phone-only app suitable for a TV remote.
-
-## File formats and network connections
+## Formats and connections
 
 | Type | Included support | Limits to know |
 | --- | --- | --- |
-| Archives | Read / extract ZIP, RAR / RAR5, 7z, TAR, and other libarchive-supported formats; create ZIP | RAR and 7z creation are not included; archive compatibility varies |
+| Archives | Read and extract ZIP, RAR / RAR5, 7z, TAR, and other formats supported by libarchive; create ZIP | RAR and 7z creation are not included; compatibility varies |
 | PDF | Built-in PDF viewer | Password-protected PDFs are not supported |
-| Office | DOCX, XLSX, PPTX, OpenDocument, and CSV previews | Basic viewing; complex layouts may differ from the original; not a full Office editor |
+| Office | DOCX, XLSX, PPTX, OpenDocument, and CSV previews | Basic viewing; complex layouts may differ; not a full Office editor |
 | Media | Image, music, and video playback; photo and video tools | Playback and export depend on device codecs and resources |
 | Network | SMB, FTP, FTPS, SFTP, and WebDAV | Requires your own server, address, and credentials |
 
-Open **Network & Cloud** from the navigation or More menu to add a server. Google Drive, Dropbox, and OneDrive OAuth connections are **not included**. Review the [network and credential limitations](SECURITY.md#network-and-saved-credentials) before using sensitive accounts.
+Open **Network & Cloud** from the navigation or More menu to add a server. Google Drive, Dropbox, and OneDrive connections are **not included**. Read the [network and credential limits](SECURITY.md#network-and-saved-credentials) before you use sensitive accounts.
 
-## Permissions and security
+## Security and permissions
 
 | Access | Why the app requests it |
 | --- | --- |
@@ -149,29 +148,41 @@ Open **Network & Cloud** from the navigation or More menu to add a server. Googl
 | See installed apps | List apps in the Apps screen |
 | Debugging approval (optional) | Disable or enable an app you choose; asked only when you use it |
 
-Read the [security policy](SECURITY.md) for download verification, current limitations, and private vulnerability reporting. For ordinary crashes, layout issues, or failed operations, [open a bug report](https://github.com/mbnetworku/MBFileManagerTV/issues/new) with the app version, Android version, steps, and exact error. Remove personal filenames and credentials from screenshots or logs.
+Known limits, from the [security policy](SECURITY.md):
 
-## Release and test status
+- Plain FTP, HTTP WebDAV, and the phone keyboard bridge are **not encrypted**. Use them only on a network you trust.
+- SFTP does **not yet verify** the server's host key.
+- FTPS does not explicitly check the server's hostname in the app.
+- Saved passwords are encrypted with the Android Keystore where it is available (Android 6.0 and newer). Otherwise they are stored as reversible Base64, which is not encryption.
+
+To report a vulnerability, use [private reporting](https://github.com/mbnetworku/FileManagerPlus/security/advisories/new) rather than a public issue. For crashes, layout problems, or failed operations, [open an issue](https://github.com/mbnetworku/FileManagerPlus/issues/new) with the app version, Android version, steps, and the exact error. Remove personal file names and credentials from screenshots and logs.
+
+## Status
 
 **4.1.0 is the current download.** It is signed with the same key as the earlier releases, so it installs as an update over them.
 
-Checks on one Android 12 TV, with disposable files and remote keys: opening folders, copy and paste, rename, new folder, make and unpack ZIP, Trash and restore, search, sort, list and grid view, selecting several files, favorites, photo, PDF, Word and Excel viewers, video preview and trimming, sound playback, extracting single-file and split apps, and disabling and enabling an app. The built-in self-test also passes on internal and USB storage.
+Checked on one Android 12 TV with disposable files and remote keys: opening folders, copy and paste, rename, new folder, make and unpack ZIP, Trash and restore, search, sort, list and grid view, selecting several files, favorites, photo, PDF, Word and Excel viewers, video preview and trimming, sound playback, extracting single-file and split apps, and disabling and enabling an app. The built-in self-test also passes on internal and USB storage.
 
-The touch layout of 4.1 was checked by an automatic test on a phone-sized display in memory: browsing, actions, selecting, copy and paste, tiles, turning the phone, Settings and the device choice, Apps, photo and PDF gestures, spreadsheet, slides, Word, the photo editor, and video trimming. **It has not been used on a real phone yet.**
+The phone layout was checked by an automatic test on a phone-sized display that exists only in memory: browsing, actions, selecting, copy and paste, turning the phone, Settings and the device choice, Apps, photo and PDF gestures, spreadsheet, slides, Word, the photo editor, and video trimming. **It has not been used on a real phone yet.**
 
-Still without a hands-on check: a real phone or tablet, network servers, disabling an app on a phone, and interrupted file replacement. See [AI_MEMORY.md](AI_MEMORY.md) for dated evidence and remaining checks.
+Still without a hands-on check: a real phone or tablet, network servers, disabling an app on a phone, adding text to a photo by touch, and interrupted file replacement. [AI_MEMORY.md](AI_MEMORY.md) has the dated evidence and the remaining checks.
 
 ## Build from source
 
-The app code is Kotlin with Android Views. Archive handling uses native libarchive; AndroidX, Media3, and networking libraries provide additional functionality.
+The app is written in Kotlin with Android Views. Archives use the native libarchive library; AndroidX, Media3, and networking libraries provide the rest.
 
 1. Install **JDK 17**, **Gradle 8.7**, **Android SDK Platform 34**, and **Build Tools 34.0.0**.
-2. Clone this repository and configure the SDK location in your local `local.properties` file (`sdk.dir=...`).
-3. From the project root, run `gradle assembleDebug`. The output is `app/build/outputs/apk/debug/app-debug.apk`; the debug app uses a separate `.debug` application ID.
-4. For a signed release, configure your own `keystore.properties` with `storeFile`, `storePassword`, `keyAlias`, and `keyPassword`, then run `gradle assembleRelease`.
+2. Clone this repository and set the SDK location in a local `local.properties` file (`sdk.dir=...`).
+3. From the project root, run `gradle assembleDebug`. The output is `app/build/outputs/apk/debug/app-debug.apk`. The debug app has its own `.debug` application ID.
+4. For a signed release, create your own `keystore.properties` with `storeFile`, `storePassword`, `keyAlias`, and `keyPassword`, then run `gradle assembleRelease`.
 
-There is no Gradle wrapper in this repository. `build.cmd` contains the maintainer's Windows paths; edit those for your machine or use your installed Gradle directly. The checked-in `gradle.properties` uses the Windows certificate store; on other operating systems, remove its `WINDOWS-ROOT` trust-store overrides in your local checkout.
+There is no Gradle wrapper. `build.cmd` contains the maintainer's Windows paths; edit them for your machine, or call your installed Gradle directly. On systems other than Windows, remove the `WINDOWS-ROOT` trust-store setting from `gradle.properties` in your local copy.
 
-Release output: `app/build/outputs/apk/release/app-release.apk`. Without `keystore.properties`, the current build uses debug signing, which cannot update an installation signed with the project's release key. Never commit signing keys, passwords, or local SDK settings.
+The release output is `app/build/outputs/apk/release/app-release.apk`. Without `keystore.properties`, the build uses debug signing, which cannot update an installation signed with the project's release key. Never commit signing keys, passwords, or local SDK settings.
 
-[Contributor notes](GPT.md) · [Test history](AI_MEMORY.md) · [Release publishing guide](docs/RELEASING.md) · [Security policy](SECURITY.md)
+## Documentation
+
+- [Security policy](SECURITY.md): reporting, permissions, and current limits
+- [Release guide](docs/RELEASING.md): how a release is published and checked
+- [Test history](AI_MEMORY.md): dated test results and open checks
+- [Developer notes](GPT.md): design rules, file map, and test commands
