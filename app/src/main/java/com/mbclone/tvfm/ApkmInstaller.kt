@@ -15,14 +15,28 @@ import java.util.concurrent.Executors
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 
-/** Installs the base APK and its splits together from an APKM archive. */
+/** Installs apps that come as several APKs in one file: .apkm, .xapk, and the .apks files made by Extract. */
 object ApkmInstaller {
     private val work = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
 
+    /** True for file types this installer handles. */
+    fun handles(name: String) = Util.ext(name) in setOf("apkm", "apks", "xapk")
+
+    /** Leaves out parts made for processors this device does not have, and duplicate sets inside developer bundles. */
+    internal fun pick(all: List<ZipEntry>): List<ZipEntry> {
+        val list = if (all.any { it.name.startsWith("splits/") }) all.filter { it.name.startsWith("splits/") } else all
+        val abi = Regex("(arm64_v8a|armeabi_v7a|armeabi|x86_64|x86|mips64|mips)\\.apk$")
+        val mine = Build.SUPPORTED_ABIS.map { it.replace('-', '_') }
+        fun abiOf(e: ZipEntry) = abi.find(e.name)?.groupValues?.get(1)
+        if (list.none { abiOf(it) in mine }) return list
+        return list.filter { val a = abiOf(it); a == null || a in mine }
+    }
+
+    /** Checks the permission to install, then copies the parts into one Android install session. */
     fun install(ctx: Context, file: File) {
         if (Build.VERSION.SDK_INT >= 26 && !ctx.packageManager.canRequestPackageInstalls()) {
-            Util.toast(ctx, "Allow MB Files to install apps, then open the APKM again")
+            Util.toast(ctx, "Allow MB Files to install apps, then open this file again")
             try {
                 ctx.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                     Uri.parse("package:${ctx.packageName}")))
@@ -45,12 +59,14 @@ object ApkmInstaller {
                         if (entry.isDirectory || !entry.name.endsWith(".apk", ignoreCase = true)) continue
                         if (entry.size <= 0 || entry.size > 2L * 1024 * 1024 * 1024 ||
                             bytes > 2L * 1024 * 1024 * 1024 - entry.size || apks.size >= 128) {
-                            error("The APKM contains too many APKs or exceeds 2 GB")
+                            error("This file contains too many APKs or exceeds 2 GB")
                         }
                         bytes += entry.size
                         apks.add(entry)
                     }
-                    if (apks.isEmpty()) error("No APK files were found in this APKM")
+                    val all = apks.toList()
+                    apks.clear(); apks.addAll(pick(all)); bytes = apks.sumOf { it.size }
+                    if (apks.isEmpty()) error("No APK files were found in this file")
 
                     val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
                     params.setSize(bytes)
@@ -74,7 +90,7 @@ object ApkmInstaller {
                 }
             } catch (e: Throwable) {
                 if (sessionId >= 0 && !committed) try { installer.abandonSession(sessionId) } catch (_: Throwable) { }
-                main.post { Util.toast(app, "Cannot install APKM: ${e.message ?: "invalid package"}") }
+                main.post { Util.toast(app, "Cannot install: ${e.message ?: "invalid package"}") }
             }
         }
     }

@@ -59,7 +59,7 @@ class PdfViewerActivity : AppCompatActivity() {
         vScroll = ScrollView(this).apply { isFocusable = false; isVerticalScrollBarEnabled = false; addView(hScroll) }
         root.addView(vScroll, FrameLayout.LayoutParams(-1, -1))
         info = TextView(this).apply {
-            setTextColor(Color.WHITE); setBackgroundColor(0xCC000000.toInt()); textSize = 14f
+            setTextColor(tint(R.color.text)); setBackgroundResource(R.drawable.glass_bar); textSize = 14f
             setPadding(Ui.dp(this@PdfViewerActivity, 16), Ui.dp(this@PdfViewerActivity, 8), Ui.dp(this@PdfViewerActivity, 16), Ui.dp(this@PdfViewerActivity, 8))
         }
         root.addView(info, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = Ui.dp(this@PdfViewerActivity, 16) })
@@ -117,15 +117,9 @@ class PdfViewerActivity : AppCompatActivity() {
         ui.removeCallbacks(hideInfo); ui.postDelayed(hideInfo, 2500)
     }
 
-    private fun gotoDialog() {
-        val et = EditText(this).apply {
-            inputType = InputType.TYPE_CLASS_NUMBER; setSingleLine(true); hint = "1 - $pageCount"
-            setTextColor(getColor(R.color.text)); setPadding(Ui.dp(this@PdfViewerActivity, 24), Ui.dp(this@PdfViewerActivity, 14), Ui.dp(this@PdfViewerActivity, 24), Ui.dp(this@PdfViewerActivity, 14))
-        }
-        AlertDialog.Builder(this, R.style.DialogTheme).setTitle("Go to page").setView(et)
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Go") { _, _ -> et.text.toString().toIntOrNull()?.let { showPage((it - 1).coerceIn(0, pageCount - 1)) } }
-            .showTv()
+    /** Asks for a page number and opens that page. */
+    private fun gotoDialog() = askText(this, "Go to page", "", "Go", hint = "1 - $pageCount", number = true) { n ->
+        n.toIntOrNull()?.let { showPage((it - 1).coerceIn(0, pageCount - 1)) }
     }
 
     override fun onKeyDown(code: Int, ev: KeyEvent): Boolean {

@@ -1,30 +1,36 @@
 <resources>
-    <!-- Light glass theme with no action bar; the app draws its own toolbar for predictable remote focus. -->
+    <!-- The app draws its own toolbar, so there is no system action bar. -->
     <style name="AppTheme" parent="Theme.AppCompat.Light.NoActionBar">
         <item name="android:windowBackground">@color/bg</item>
         <item name="colorAccent">@color/accent</item>
-        <item name="android:statusBarColor">#FFF8FAFC</item>
-        <item name="android:navigationBarColor">#FFF8FAFC</item>
+        <item name="colorPrimary">@color/bg</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/bg</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
-        <item name="colorPrimary">@color/panel</item>
         <item name="android:textColorPrimary">@color/text</item>
         <item name="alertDialogTheme">@style/DialogTheme</item>
     </style>
     <style name="DialogTheme" parent="Theme.AppCompat.Light.Dialog.Alert">
         <item name="android:windowBackground">@drawable/glass_dialog</item>
-        <item name="android:backgroundDimAmount">0.34</item>
+        <item name="android:backgroundDimAmount">0.22</item>
         <item name="colorAccent">@color/accent</item>
         <item name="android:textColorPrimary">@color/text</item>
         <item name="android:textColorSecondary">@color/text_dim</item>
         <item name="android:windowMinWidthMajor">45%</item>
-        <!-- Show a clear blue focus border on the menu row selected by the remote. -->
-        <item name="android:listViewStyle">@style/DialogList</item>
-        <item name="android:windowMinWidthMinor">60%</item>
+        <item name="android:windowMinWidthMinor">80%</item>
+        <item name="buttonBarButtonStyle">@style/DialogButton</item>
     </style>
-    <!-- Lists inside dialogs use the same focus treatment as the browser. -->
-    <style name="DialogList" parent="@android:style/Widget.Material.ListView">
-        <item name="android:listSelector">@drawable/bg_focusable</item>
-        <item name="android:drawSelectorOnTop">false</item>
+    <!-- Dialog buttons fill with colour when the remote is on them, the same as everything else. -->
+    <style name="DialogButton" parent="Widget.AppCompat.Button.ButtonBar.AlertDialog">
+        <item name="android:background">@drawable/bg_button</item>
+        <item name="android:textColor">@color/on_row_accent</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:minHeight">40dp</item>
+        <item name="android:paddingLeft">16dp</item>
+        <item name="android:paddingRight">16dp</item>
+        <item name="android:layout_marginLeft">4dp</item>
+        <item name="android:layout_marginRight">4dp</item>
     </style>
 </resources>

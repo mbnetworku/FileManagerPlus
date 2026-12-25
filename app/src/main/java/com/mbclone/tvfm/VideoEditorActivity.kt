@@ -201,7 +201,7 @@ class VideoEditorActivity : AppCompatActivity() {
         file = File(intent.getStringExtra("path") ?: run { finish(); return })
         val dp = { v: Int -> Ui.dp(this, v) }
 
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(getColor(R.color.bg)) }
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = Glass.backdrop(context) }
         val pv = PlayerView(this).apply { useController = false; setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING); setBackgroundColor(Color.BLACK) }
         player = ExoPlayer.Builder(this).build()
         pv.player = player
@@ -216,7 +216,7 @@ class VideoEditorActivity : AppCompatActivity() {
         bar = TrimBar(this)
         bar.onSeek = { player.seekTo(it); bar.pos = it; bar.invalidate() }
         bar.onToggle = { togglePlay() }
-        hint = TextView(this).apply { textSize = 12f; setTextColor(getColor(R.color.text_dim)); setPadding(dp(16), dp(4), dp(16), dp(2)) }
+        hint = TextView(this).apply { textSize = 12f; setTextColor(tint(R.color.text_dim)); setPadding(dp(16), dp(4), dp(16), dp(2)) }
         hint.text = "${file.name}   •   LEFT/RIGHT move through the video, OK plays/pauses, then use the buttons"
 
         val row1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(12), dp(2), dp(12), dp(2)) }
@@ -235,8 +235,8 @@ class VideoEditorActivity : AppCompatActivity() {
         row2.addView(rot)
         row2.addView(Ui.button(this, "Shrink size…") { shrinkDialog() })
         row2.addView(Ui.button(this, "Close") { finish() })
-        val hs1 = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(row1) }
-        val hs2 = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(row2) }
+        val hs1 = HorizontalScrollView(this).apply { isFocusable = false; isHorizontalScrollBarEnabled = false; addView(row1) }
+        val hs2 = HorizontalScrollView(this).apply { isFocusable = false; isHorizontalScrollBarEnabled = false; addView(row2) }
 
         root.addView(pv, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(bar, LinearLayout.LayoutParams(-1, dp(64)).apply { setMargins(dp(12), dp(6), dp(12), 0) })
@@ -275,12 +275,12 @@ class VideoEditorActivity : AppCompatActivity() {
 
     private fun progressBox(title: String, onCancel: () -> Unit): Triple<AlertDialog, ProgressBar, TextView> {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(Ui.dp(this@VideoEditorActivity, 24), Ui.dp(this@VideoEditorActivity, 12), Ui.dp(this@VideoEditorActivity, 24), 0) }
-        val pb = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100 }
-        val tv = TextView(this).apply { textSize = 14f; setTextColor(getColor(R.color.text_dim)); text = "Working…" }
-        box.addView(pb, LinearLayout.LayoutParams(-1, Ui.dp(this, 16))); box.addView(tv)
+        val pb = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100; progressDrawable = getDrawable(R.drawable.bar_usage) }
+        val tv = TextView(this).apply { textSize = 14f; setTextColor(tint(R.color.text_dim)); text = "Working…" }
+        box.addView(pb, LinearLayout.LayoutParams(-1, Ui.dp(this, 8))); box.addView(tv)
         val d = AlertDialog.Builder(this, R.style.DialogTheme).setTitle(title).setView(box).setCancelable(false)
             .setNegativeButton("Cancel", null).create()
-        d.show()
+        d.show(); Glass.frost(d)
         d.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener { onCancel(); (it as TextView).text = "Cancelling…"; it.isEnabled = false }
         return Triple(d, pb, tv)
     }
@@ -346,7 +346,8 @@ class VideoEditorActivity : AppCompatActivity() {
         effects.add(Presentation.createForHeight(height))
         if (rotation != 0) effects.add(androidx.media3.effect.ScaleAndRotateTransformation.Builder().setRotationDegrees(-rotation.toFloat()).build())
         val edited = EditedMediaItem.Builder(item).setEffects(Effects(emptyList(), effects)).build()
-        val (dlg, pb, tv) = progressBox("Shrinking to ${height}p") { transformer?.cancel() }
+        var stopped: (() -> Unit)? = null
+        val (dlg, pb, tv) = progressBox("Shrinking to ${height}p") { stopped?.invoke() }
         val t = Transformer.Builder(this).setVideoMimeType(MimeTypes.VIDEO_H264).setAudioMimeType(MimeTypes.AUDIO_AAC)
             .addListener(object : Transformer.Listener {
                 override fun onCompleted(composition: Composition, exportResult: ExportResult) {
@@ -362,6 +363,8 @@ class VideoEditorActivity : AppCompatActivity() {
                 }
             }).build()
         transformer = t
+        // Android does not report a cancelled export, so close the window and remove the unfinished file here.
+        stopped = { t.cancel(); transformer = null; busy = false; part.delete(); dlg.dismiss(); Util.toast(this, "Cancelled") }
         t.start(edited, part.path)
         // Show how far along it is.
         val holder = ProgressHolder()

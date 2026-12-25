@@ -1,10 +1,24 @@
 <resources>
-    <color name="bg">#FFFFFFFF</color>
-    <color name="panel">#FFF8FAFC</color>
-    <color name="row">#FFFFFFFF</color>
-    <color name="accent">#287CB8</color>
-    <color name="accent_dim">#DCEFFC</color>
-    <color name="text">#FF17212B</color>
-    <color name="text_dim">#FF586676</color>
-    <color name="danger">#FFD94352</color>
+    <!-- The standard look: white frosted glass on a soft silver backdrop (painted by Glass.kt), with one blue highlight.
+         "surface" colours are see-through on purpose. The optional dark version lives in values-night/colors.xml. -->
+    <color name="bg">#FFEEF1F5</color>
+    <color name="surface">#B3FFFFFF</color>
+    <color name="surface_alt">#8CFFFFFF</color>
+    <color name="line">#24314861</color>
+    <color name="track">#24314861</color>
+    <color name="accent">#FF0A62D6</color>
+    <color name="accent_soft">#240A6CF0</color>
+    <!-- The item under the remote's cursor is a solid blue drop of glass, so it is obvious from across the room. -->
+    <color name="focus_top">#FF2380F5</color>
+    <color name="focus">#FF0A62D6</color>
+    <color name="focus_rim">#B3FFFFFF</color>
+    <color name="on_focus">#FFFFFFFF</color>
+    <color name="on_focus_dim">#FFE3EFFF</color>
+    <color name="text">#FF111827</color>
+    <color name="text_dim">#FF4B5768</color>
+    <color name="danger">#FFC4243A</color>
+    <color name="ok">#FF137A4C</color>
+    <color name="warn">#FF8F5300</color>
+    <!-- Dialogs. Android 12 and newer blur the screen behind them, so there they can be thinner glass (values-v31). -->
+    <color name="dialog">#FAF8FAFC</color>
 </resources>

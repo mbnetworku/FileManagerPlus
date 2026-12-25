@@ -186,8 +186,8 @@ class Ops(private val ctx: Context, private val st: OpState) {
         if (dst.exists() && src.isDirectory != dst.isDirectory)
             throw IOException("File and folder names conflict. Choose Keep both.")
         if (src.isDirectory) {
+            val kids = src.listFiles() ?: throw IOException("Cannot read folder ${src.name}")     // asked first, so a failure leaves no empty folder
             if (!Fs.mkdirs(ctx, dst)) throw IOException("Cannot create folder ${dst.name}")
-            val kids = src.listFiles() ?: throw IOException("Cannot read folder ${src.name}")
             for (k in kids) {
                 check()
                 try {

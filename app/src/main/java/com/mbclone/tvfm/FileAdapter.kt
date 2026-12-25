@@ -3,10 +3,14 @@ package com.mbclone.tvfm
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
+import android.graphics.drawable.LayerDrawable
 import android.text.TextUtils
 import android.text.format.DateUtils
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
@@ -14,168 +18,218 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.content.ContextCompat
+import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import java.io.File
 
 /** One line in the list: a file or folder (plus an optional extra line used by search results). */
 data class Entry(val file: File, val isDir: Boolean, val size: Long, val mtime: Long, val sub: String? = null)
 
+/** How one kind of file looks: a glyph on a coloured tile, or a short label such as PDF instead of the glyph. */
+class IconStyle(val res: Int, val color: Int, val label: String?)
+
+/** Colours, glyphs and labels for the different kinds of files. */
+object FileIcons {
+    private val red = 0xFFE5453D.toInt(); private val blue = 0xFF2F7CF0.toInt(); private val green = 0xFF2A9D5C.toInt()
+    private val orange = 0xFFE07F14.toInt(); private val gray = 0xFF728095.toInt(); private val brown = 0xFFA2713F.toInt()
+    private val pink = 0xFFE0457B.toInt(); private val cyan = 0xFF1687B8.toInt(); private val teal = 0xFF169C96.toInt()
+    private val android = 0xFF4F9A3A.toInt()
+
+    /** Picks the look for a file by its extension. Folders use their own drawing. */
+    fun of(f: File, isDir: Boolean): IconStyle {
+        if (isDir) return IconStyle(R.drawable.ic_folder, 0, null)
+        val e = Util.ext(f.name)
+        return when (e) {
+            "pdf" -> IconStyle(R.drawable.ic_doc, red, "PDF")
+            "doc", "docx", "odt", "rtf" -> IconStyle(R.drawable.ic_doc, blue, "DOC")
+            "xls", "xlsx", "ods" -> IconStyle(R.drawable.ic_doc, green, "XLS")
+            "csv", "tsv" -> IconStyle(R.drawable.ic_doc, green, "CSV")
+            "ppt", "pptx", "odp" -> IconStyle(R.drawable.ic_doc, orange, "PPT")
+            "txt", "log", "md", "ini", "conf", "cfg", "srt" -> IconStyle(R.drawable.ic_doc, gray, "TXT")
+            "json", "xml", "html", "js", "css", "sh", "m3u" -> IconStyle(R.drawable.ic_doc, gray, e.uppercase().take(4))
+            "apk", "xapk", "apks", "apkm" -> IconStyle(R.drawable.ic_apps, android, null)
+            else -> when (Util.kindOf(f, false)) {
+                Kind.IMAGE -> IconStyle(R.drawable.ic_image, teal, null)
+                Kind.VIDEO -> IconStyle(R.drawable.ic_movie, cyan, null)
+                Kind.AUDIO -> IconStyle(R.drawable.ic_music, pink, null)
+                Kind.ARCHIVE -> IconStyle(R.drawable.ic_zip, brown, null)
+                else -> IconStyle(R.drawable.ic_doc, gray, e.uppercase().take(4).ifEmpty { null })
+            }
+        }
+    }
+
+    /** The coloured tile behind a glyph: slightly lighter at the top, like light falling on glass. */
+    fun tile(color: Int, radiusPx: Float): GradientDrawable {
+        fun lighter(c: Int) = c + (255 - c) * 28 / 100
+        val top = Color.rgb(lighter(Color.red(color)), lighter(Color.green(color)), lighter(Color.blue(color)))
+        return GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(top, color)).apply { cornerRadius = radiusPx }
+    }
+
+    /** A large version of a file's icon for the details panel. */
+    fun big(ctx: Context, f: File, isDir: Boolean): Drawable {
+        val s = of(f, isDir)
+        if (isDir) return ContextCompat.getDrawable(ctx, R.drawable.ic_folder)!!
+        val side = Ui.dp(ctx, 60)
+        val glyph = ContextCompat.getDrawable(ctx, s.res)!!.mutate().apply { setTint(Color.WHITE) }
+        val base = tile(s.color, Ui.dp(ctx, 15).toFloat()).apply { setSize(side, side) }
+        return LayerDrawable(arrayOf(base, InsetDrawable(glyph, side / 4)))
+    }
+}
+
 /**
- * Draws the files either as tiles (grid, like a phone gallery) or as rounded rows (list).
- * Folders have a tabbed silhouette (with a small mark for Downloads, Music, Movies...), every file type has its own
- * coloured icon, and pictures/videos/apps show a real preview. Items are focusable for the TV remote.
+ * Draws the files as tiles (grid) or rows (list). On a TV the row has a size and a date column, and the item under
+ * the remote's cursor becomes a bright raised drop of glass. Pictures, videos and apps show a real preview.
  */
 class FileAdapter(
     private val ctx: Context,
     private val onClick: (Entry) -> Unit,
     private val onLong: (Entry) -> Unit,
     private val onFocused: (Int) -> Unit,
-    private val onNavigateSide: () -> Boolean = { false }
+    private val toSide: () -> Boolean = { false },
+    private val toPane: () -> Boolean = { false },
+    private val toTools: () -> Boolean = { false }
 ) : RecyclerView.Adapter<FileAdapter.VH>() {
 
     var items: List<Entry> = emptyList()
     var selected: Set<String> = emptySet()
     var grid = true
+    private val compact = Ui.compact(ctx)
+    private var rv: RecyclerView? = null
+    private var held: View? = null                        // the row the cursor came from when it left the list
+    private fun dp(v: Int) = Ui.dp(ctx, v)
 
-    private val compact = ctx.resources.configuration.screenWidthDp < 760
-    private fun dp(v: Int) = (v * ctx.resources.displayMetrics.density).toInt()
+    class VH(val root: ViewGroup, val icon: ImageView, val label: TextView, val mark: ImageView, val thumb: ImageView,
+             val name: TextView, val sub: TextView, val size: TextView, val date: TextView, val check: ImageView) : RecyclerView.ViewHolder(root)
 
-    class VH(val root: ViewGroup, val icon: ImageView, val label: TextView, val thumb: ImageView, val badge: ImageView,
-             val name: TextView, val sub: TextView, val meta: TextView, val check: ImageView) : RecyclerView.ViewHolder(root)
-
+    init { setHasStableIds(true) }
+    override fun getItemId(position: Int) = Ui.idOf(items[position].file.path)       // the cursor stays on its file when the list is refreshed
+    override fun onAttachedToRecyclerView(r: RecyclerView) { rv = r }
     override fun getItemViewType(position: Int) = if (grid) 1 else 0
-
-    private class Parts(val box: FrameLayout, val icon: ImageView, val label: TextView, val thumb: ImageView, val badge: ImageView)
-
-    /** The square holding the icon, a compact file type label, the preview and the folder badge. */
-    private fun tile(size: Int): Parts {
-        val t = FrameLayout(ctx)
-        val icon = ImageView(ctx).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
-        val label = TextView(ctx).apply {
-            gravity = Gravity.CENTER; setTextColor(Color.BLACK); typeface = Typeface.DEFAULT_BOLD
-            // Keep type tags legible while making them visually quieter than the file icon.
-            textSize = if (size >= 44) 7f else 5f; includeFontPadding = false; maxLines = 1
-        }
-        val thumb = ImageView(ctx).apply {
-            scaleType = ImageView.ScaleType.CENTER_CROP; visibility = View.GONE
-            background = GradientDrawable().apply { cornerRadius = dp(10).toFloat(); setColor(0xFF282828.toInt()) }
-            clipToOutline = true; outlineProvider = ViewOutlineProvider.BACKGROUND
-        }
-        val bs = dp((size * 0.38f).toInt()).coerceAtLeast(dp(11))
-        val badge = ImageView(ctx).apply {
-            visibility = View.GONE; setPadding(bs / 5, bs / 5, bs / 5, bs / 5)
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xFF4A4A4A.toInt()) }
-        }
-        t.addView(icon, FrameLayout.LayoutParams(dp(size), dp(size)))
-        t.addView(label, FrameLayout.LayoutParams(dp(size), dp(size)).apply { topMargin = dp(size / 5) })
-        t.addView(thumb, FrameLayout.LayoutParams(dp(size), dp(size)))
-        t.addView(badge, FrameLayout.LayoutParams(bs, bs, Gravity.END or Gravity.BOTTOM))
-        return Parts(t, icon, label, thumb, badge)
-    }
-
-    override fun onCreateViewHolder(parent: ViewGroup, type: Int): VH {
-        val check = ImageView(ctx).apply {
-            setImageResource(R.drawable.ic_check); setColorFilter(Color.WHITE); setPadding(dp(3), dp(3), dp(3), dp(3))
-            background = ctx.getDrawable(R.drawable.bg_checkdot); visibility = View.GONE
-        }
-        val name = TextView(ctx).apply { setTextColor(ctx.getColor(R.color.text)); maxLines = 1; ellipsize = TextUtils.TruncateAt.MIDDLE }
-        val sub = TextView(ctx).apply { setTextColor(ctx.getColor(R.color.text_dim)); maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
-        val meta = TextView(ctx).apply { setTextColor(ctx.getColor(R.color.text_dim)); gravity = Gravity.END; maxLines = 2 }
-
-        if (type == 1) {                                                              // ---------- grid tile ----------
-            val p = tile(if (compact) 40 else 34)
-            val cell = LinearLayout(ctx).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(dp(9), dp(8), dp(9), dp(8))
-                background = ctx.getDrawable(R.drawable.bg_card); isFocusable = true; isClickable = true
-                layoutParams = RecyclerView.LayoutParams(-1, -2).apply { setMargins(dp(3), dp(3), dp(3), dp(3)) }
-            }
-            name.textSize = if (compact) 13f else 12f; name.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); name.setPadding(0, dp(4), 0, 0)
-            sub.textSize = 10f
-            // A touch shortcut opens the same actions as holding OK on the remote.
-            val top = FrameLayout(ctx)
-            top.addView(ImageView(ctx).apply {
-                setImageResource(R.drawable.ic_more)
-                setColorFilter(ctx.getColor(R.color.text_dim))
-                setPadding(dp(8), dp(7), dp(5), dp(8))
-                contentDescription = "File actions"
-                setOnClickListener { cell.performLongClick() }
-                isFocusable = false
-            }, FrameLayout.LayoutParams(dp(32), dp(32), Gravity.END))
-            top.addView(p.box, FrameLayout.LayoutParams(-2, -2, Gravity.START))
-            top.addView(check, FrameLayout.LayoutParams(dp(20), dp(20), Gravity.END or Gravity.TOP))
-            cell.addView(top, LinearLayout.LayoutParams(-1, -2)); cell.addView(name, LinearLayout.LayoutParams(-1, -2)); cell.addView(sub, LinearLayout.LayoutParams(-1, -2))
-            return VH(cell, p.icon, p.label, p.thumb, p.badge, name, sub, meta, check)
-        }
-        // ---------- list row ----------
-        val p = tile(if (compact) 36 else 27)
-        val row = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(if (compact) 9 else 4), dp(14), dp(if (compact) 9 else 4))
-            background = ctx.getDrawable(R.drawable.bg_card); isFocusable = true; isClickable = true
-            layoutParams = RecyclerView.LayoutParams(-1, -2).apply { setMargins(0, dp(2), 0, dp(2)) }
-        }
-        name.textSize = 13f; sub.textSize = 10f; meta.textSize = 10f
-        row.elevation = dp(1).toFloat()
-        row.addView(p.box, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(10) })
-        val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
-        col.addView(name); col.addView(sub)
-        row.addView(col, LinearLayout.LayoutParams(0, -2, 1f))
-        row.addView(meta, LinearLayout.LayoutParams(dp(if (compact) 84 else 130), -2).apply { leftMargin = dp(10) })
-        row.addView(check, LinearLayout.LayoutParams(dp(20), dp(20)).apply { leftMargin = dp(10) })
-        return VH(row, p.icon, p.label, p.thumb, p.badge, name, sub, meta, check)
-    }
-
     override fun getItemCount() = items.size
 
-    /** A small mark on a folder tile for the well-known folders. */
-    private fun badgeFor(name: String): Pair<Int, Int>? = when (name.lowercase()) {
-        "download", "downloads" -> R.drawable.ic_download to 0xFFE8E8E8.toInt()
-        "documents", "document" -> R.drawable.ic_doc to 0xFFE8E8E8.toInt()
-        "movies", "video", "videos" -> R.drawable.ic_movie to 0xFFE8E8E8.toInt()
-        "music", "audiobooks", "podcasts", "ringtones", "notifications", "alarms" -> R.drawable.ic_music to 0xFFE8E8E8.toInt()
-        "pictures", "screenshots" -> R.drawable.ic_image to 0xFFE8E8E8.toInt()
-        "dcim", "camera" -> R.drawable.ic_camera to 0xFFE8E8E8.toInt()
-        "android" -> R.drawable.ic_apps to 0xFFE8E8E8.toInt()
+    /** A text that turns white (or dark, on the dark theme) together with its row. */
+    private fun label(sp: Float, color: Int) = TextView(ctx).apply {
+        isDuplicateParentStateEnabled = true; textSize = sp; setTextColor(ctx.tints(color)); maxLines = 1; ellipsize = TextUtils.TruncateAt.MIDDLE
+    }
+
+    /** Creates an empty row or tile. The icon box holds the glyph, its label, the folder mark and the preview. */
+    override fun onCreateViewHolder(parent: ViewGroup, type: Int): VH {
+        val isGrid = type == 1
+        val side = if (isGrid) 44 else if (compact) 38 else 28
+        val icon = ImageView(ctx).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
+        val tag = TextView(ctx).apply { gravity = Gravity.CENTER; setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD; textSize = if (side >= 38) 11f else 8.5f; includeFontPadding = false; maxLines = 1 }
+        val mark = ImageView(ctx).apply { setColorFilter(0xB3704000.toInt()) }
+        val thumb = ImageView(ctx).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP; visibility = View.GONE; clipToOutline = true; outlineProvider = ViewOutlineProvider.BACKGROUND
+            background = GradientDrawable().apply { cornerRadius = dp(if (isGrid) 12 else 8).toFloat(); setColor(ctx.tint(R.color.track)) }
+        }
+        val check = ImageView(ctx).apply { setImageResource(R.drawable.ic_check); setColorFilter(Color.WHITE); setPadding(dp(3), dp(3), dp(3), dp(3)); background = ContextCompat.getDrawable(ctx, R.drawable.bg_checkdot); visibility = View.GONE }
+        val name = label(if (isGrid) 12f else 14f, R.color.on_row); val sub = label(10.5f, R.color.on_row_dim)
+        val size = label(11.5f, R.color.on_row_dim).apply { gravity = Gravity.END }
+        val date = label(11.5f, R.color.on_row_dim).apply { gravity = Gravity.END }
+
+        val box = FrameLayout(ctx)
+        box.addView(icon, FrameLayout.LayoutParams(dp(side), dp(side), Gravity.CENTER))
+        box.addView(tag, FrameLayout.LayoutParams(dp(side), dp(side), Gravity.CENTER))
+        box.addView(mark, FrameLayout.LayoutParams(dp(side * 2 / 5), dp(side * 2 / 5), Gravity.CENTER).apply { topMargin = dp(side / 10) })
+        box.addView(thumb, FrameLayout.LayoutParams(if (isGrid) -1 else dp(side), if (isGrid) -1 else dp(side), Gravity.CENTER))
+
+        val root = LinearLayout(ctx).apply { isFocusable = true; isClickable = true }
+        if (isGrid) {
+            root.orientation = LinearLayout.VERTICAL
+            root.setPadding(dp(8), dp(8), dp(8), dp(7)); root.background = ContextCompat.getDrawable(ctx, R.drawable.bg_tile)
+            root.layoutParams = RecyclerView.LayoutParams(-1, -2).apply { setMargins(dp(4), dp(4), dp(4), dp(4)) }
+            box.addView(check, FrameLayout.LayoutParams(dp(20), dp(20), Gravity.END or Gravity.TOP))
+            root.addView(box, LinearLayout.LayoutParams(-1, dp(66)))
+            root.addView(name, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) }); root.addView(sub, LinearLayout.LayoutParams(-1, -2))
+            Glass.lift(root, 1.05f)
+        } else {
+            root.gravity = Gravity.CENTER_VERTICAL
+            root.setPadding(dp(10), dp(if (compact) 8 else 6), dp(12), dp(if (compact) 8 else 6)); root.background = ContextCompat.getDrawable(ctx, R.drawable.bg_card)
+            root.layoutParams = RecyclerView.LayoutParams(-1, -2).apply { setMargins(0, dp(1), 0, dp(1)) }
+            root.addView(box, LinearLayout.LayoutParams(dp(side), dp(side)).apply { rightMargin = dp(11) })
+            root.addView(LinearLayout(ctx).apply { isDuplicateParentStateEnabled = true; orientation = LinearLayout.VERTICAL; addView(name); addView(sub) }, LinearLayout.LayoutParams(0, -2, 1f))
+            root.addView(check, LinearLayout.LayoutParams(dp(20), dp(20)).apply { leftMargin = dp(8) })
+            if (!compact) {
+                root.addView(size, LinearLayout.LayoutParams(dp(68), -2).apply { leftMargin = dp(8) })
+                root.addView(date, LinearLayout.LayoutParams(dp(100), -2).apply { leftMargin = dp(6) })
+            }
+            Glass.lift(root, 1.012f)
+        }
+        return VH(root, icon, tag, mark, thumb, name, sub, size, date, check)
+    }
+
+    /** A small mark on the well-known folders, so Downloads or Music can be found at a glance. */
+    private fun markFor(name: String): Int? = when (name.lowercase()) {
+        "download", "downloads" -> R.drawable.ic_download
+        "documents", "document" -> R.drawable.ic_doc
+        "movies", "video", "videos" -> R.drawable.ic_play
+        "music", "audiobooks", "podcasts", "ringtones", "notifications", "alarms" -> R.drawable.ic_music
+        "pictures", "screenshots" -> R.drawable.ic_image
+        "dcim", "camera" -> R.drawable.ic_camera
+        "android", "extracted apps" -> R.drawable.ic_apps
         else -> null
     }
 
+    /** Fills a row or tile with one file. */
     override fun onBindViewHolder(h: VH, pos: Int) {
         val e = items[pos]
         val style = FileIcons.of(e.file, e.isDir)
+        val sizeText = if (e.isDir) "" else Util.size(e.size)
+        val dateText = shortDate(e.mtime)
         h.name.text = e.file.name
-        val rel = DateUtils.getRelativeTimeSpanString(e.mtime, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE)
-        h.sub.text = e.sub ?: if (grid) "$rel  ${if (e.isDir) "" else Util.size(e.size)}".trim() else if (e.isDir) "Folder" else Util.ext(e.file.name).uppercase().ifEmpty { "File" }
-        h.meta.text = (if (e.isDir) "" else Util.size(e.size) + "\n") + Util.date(e.mtime)
-        val sel = selected.contains(e.file.path)
-        h.root.isSelected = sel
-        if (grid) (h.check.parent as FrameLayout).getChildAt(0).visibility = if (sel) View.INVISIBLE else View.VISIBLE
-        h.check.visibility = if (sel) View.VISIBLE else View.GONE
-
-        // Clear the tint left by a recycled file tile before drawing the two-tone folder.
-        if (e.isDir) {
-            h.icon.setImageResource(R.drawable.ic_folder)
-            h.icon.clearColorFilter()
-            h.icon.setPadding(0, 0, 0, 0)
-            h.icon.background = null
-        } else {
-            h.icon.setImageResource(style.res)
-            if (style.tint != null) h.icon.setColorFilter(style.tint) else h.icon.clearColorFilter()
-            h.icon.setPadding(dp(2), dp(2), dp(2), dp(2)); h.icon.background = null
+        h.size.text = sizeText; h.date.text = dateText
+        val second = when {
+            grid -> if (e.isDir) dateText else sizeText
+            compact -> listOf(e.sub ?: "", sizeText, dateText).filter { it.isNotEmpty() }.joinToString("  ·  ")
+            else -> e.sub ?: ""
         }
-        val b = if (e.isDir) badgeFor(e.file.name) else null
-        if (b != null) { h.badge.setImageResource(b.first); h.badge.setColorFilter(b.second); h.badge.visibility = View.VISIBLE } else h.badge.visibility = View.GONE
-        h.label.text = style.label ?: ""
-        h.label.visibility = if (style.label != null) View.VISIBLE else View.GONE
+        h.sub.text = second; h.sub.visibility = if (second.isEmpty()) View.GONE else View.VISIBLE
+        val ticked = selected.contains(e.file.path)
+        h.root.isSelected = ticked; h.root.isActivated = false
+        h.check.visibility = if (ticked) View.VISIBLE else View.GONE
+
+        // Icon: a folder drawing, or a coloured tile with a glyph or a short label.
+        val mark = if (e.isDir) markFor(e.file.name) else null
+        h.mark.visibility = if (mark != null) View.VISIBLE else View.GONE
+        if (mark != null) h.mark.setImageResource(mark)
+        h.label.text = style.label ?: ""; h.label.visibility = if (style.label != null) View.VISIBLE else View.GONE
+        if (e.isDir) { h.icon.background = null; h.icon.setPadding(0, 0, 0, 0); h.icon.clearColorFilter(); h.icon.setImageResource(R.drawable.ic_folder) }
+        else {
+            val inset = h.icon.layoutParams.width / 5
+            h.icon.background = FileIcons.tile(style.color, h.icon.layoutParams.width * 0.26f)
+            h.icon.setPadding(inset, inset, inset, inset); h.icon.setColorFilter(Color.WHITE)
+            if (style.label != null) h.icon.setImageDrawable(null) else h.icon.setImageResource(style.res)
+        }
         h.thumb.visibility = View.GONE; h.thumb.tag = null
         val kind = Util.kindOf(e.file, e.isDir)
-        if (kind == Kind.IMAGE || kind == Kind.VIDEO || kind == Kind.APK) Thumbs.load(ctx, e.file, kind, h.thumb, dp(120))
+        h.thumb.scaleType = if (kind == Kind.APK) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
+        if (kind == Kind.IMAGE || kind == Kind.VIDEO || (kind == Kind.APK && Util.ext(e.file.name) == "apk")) Thumbs.load(ctx, e.file, kind, h.thumb, dp(120))
 
         h.root.setOnClickListener { onClick(e) }
         h.root.setOnLongClickListener { onLong(e); true }
-        h.root.setOnKeyListener { _, code, ev ->
-            ev.action == android.view.KeyEvent.ACTION_DOWN && code == android.view.KeyEvent.KEYCODE_DPAD_LEFT && onNavigateSide()
+        h.root.setOnKeyListener { _, code, ev -> ev.action == KeyEvent.ACTION_DOWN && leave(code, h.adapterPosition) }
+        h.root.setOnFocusChangeListener { v, has ->
+            if (has) { held?.isActivated = false; held = null; if (h.adapterPosition >= 0) onFocused(h.adapterPosition) }
+            else if (!compact) { held = v; v.isActivated = true }
         }
-        h.root.setOnFocusChangeListener { _, has -> if (has) onFocused(h.adapterPosition) }
     }
+
+    /** LEFT from the first column goes to the side panel and RIGHT from the last one to the details panel; DOWN stops at the end. */
+    private fun leave(code: Int, pos: Int): Boolean {
+        if (compact || pos < 0) return false
+        val span = (rv?.layoutManager as? GridLayoutManager)?.spanCount ?: 1
+        return when (code) {
+            KeyEvent.KEYCODE_DPAD_LEFT -> pos % span == 0 && toSide()
+            KeyEvent.KEYCODE_DPAD_RIGHT -> (pos % span == span - 1 || pos == items.lastIndex) && toPane()
+            KeyEvent.KEYCODE_DPAD_UP -> pos < span && toTools()
+            KeyEvent.KEYCODE_DPAD_DOWN -> pos / span == items.lastIndex / span            // stay on the last line
+            else -> false
+        }
+    }
+
+    /** "25 Dec, 8:00 AM"; the year is only added for other years. */
+    private fun shortDate(t: Long): String =
+        DateUtils.formatDateTime(ctx, t, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_ALL)
 }

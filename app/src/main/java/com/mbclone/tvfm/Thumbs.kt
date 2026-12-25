@@ -38,14 +38,21 @@ object Thumbs {
         }
     }
 
+    /** Loads a photo reduced to about [px] pixels and turned the right way up. Returns null if it cannot be read. */
+    fun picture(f: File, px: Int): Bitmap? {
+        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(f.path, o)
+        if (o.outWidth <= 0) return null
+        var s = 1
+        while (maxOf(o.outWidth, o.outHeight) / (s * 2) >= px) s *= 2
+        val b = BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = s }) ?: return null
+        val turn = try { when (android.media.ExifInterface(f.path).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 1)) { 6 -> 90f; 3 -> 180f; 8 -> 270f; else -> 0f } } catch (_: Throwable) { 0f }
+        return if (turn == 0f) b else Bitmap.createBitmap(b, 0, 0, b.width, b.height, android.graphics.Matrix().apply { postRotate(turn) }, true)
+    }
+
+    /** Makes the small preview for one file. */
     private fun make(ctx: Context, f: File, kind: Kind, px: Int): Bitmap? = when (kind) {
-        Kind.IMAGE -> {
-            val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeFile(f.path, o)
-            var s = 1
-            while (o.outWidth / (s * 2) >= px && o.outHeight / (s * 2) >= px) s *= 2
-            BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = s })
-        }
+        Kind.IMAGE -> picture(f, px)
         Kind.VIDEO -> @Suppress("DEPRECATION") ThumbnailUtils.createVideoThumbnail(f.path, MediaStore.Video.Thumbnails.MINI_KIND)
         Kind.APK -> {
             val pm = ctx.packageManager

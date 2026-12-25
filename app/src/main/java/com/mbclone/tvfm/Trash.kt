@@ -70,7 +70,6 @@ object Trash {
 /** Screen that lists the recycle bin with Restore / Delete forever / Empty. */
 class TrashActivity : AppCompatActivity() {
     private lateinit var scr: Ui.Screen
-    private val adapter by lazy { RowAdapter(this) }
     private var items: List<TrashItem> = emptyList()
     private val bg = Executors.newSingleThreadExecutor()
 
@@ -81,8 +80,7 @@ class TrashActivity : AppCompatActivity() {
         scr.bar.addView(Ui.button(this, "Restore all") { restoreAll() })
         scr.bar.addView(Ui.button(this, "Empty trash") { emptyAll() })
         scr.bar.addView(Ui.button(this, "Close") { finish() })
-        scr.list.adapter = adapter
-        scr.list.setOnItemClickListener { _, _, p, _ -> itemDialog(items[p]) }
+        scr.list.onClick = { p -> itemDialog(items[p]) }
         setContentView(scr.root)
         reload()
     }
@@ -92,19 +90,19 @@ class TrashActivity : AppCompatActivity() {
             val l = Trash.list(this)
             runOnUiThread {
                 items = l
-                adapter.rows = l.map {
+                scr.list.rows = l.map {
                     Row(File(it.original).name, "from " + (File(it.original).parent ?: ""),
                         Util.date(it.deletedAt) + if (it.stored.isFile) "\n" + Util.size(it.stored.length()) else "")
                 }
                 scr.hint.text = if (l.isEmpty()) "The trash is empty." else "${l.size} item(s). Press OK on an item to restore or delete it."
-                if (l.isNotEmpty()) scr.list.requestFocus()
+                if (l.isNotEmpty()) scr.list.focusAt(scr.list.cursor)
             }
         }
     }
 
     private fun itemDialog(t: TrashItem) {
         AlertDialog.Builder(this, R.style.DialogTheme).setTitle(File(t.original).name)
-            .setItems(arrayOf("Restore", "Delete forever", "Cancel")) { _, i ->
+            .setItems(arrayOf("Restore", "Delete forever")) { _, i ->
                 when (i) {
                     0 -> { if (!Trash.restore(this, t)) Util.toast(this, "Could not restore"); reload() }
                     1 -> { Trash.erase(this, t); reload() }
@@ -126,6 +124,6 @@ class TrashActivity : AppCompatActivity() {
             .setPositiveButton("Empty") { _, _ ->
                 val l = items
                 bg.execute { l.forEach { Trash.erase(this, it) }; runOnUiThread { reload() } }
-            }.showTv()
+            }.showTv(careful = true)
     }
 }

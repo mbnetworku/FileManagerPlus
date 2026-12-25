@@ -12,24 +12,22 @@ class MbFilesApp : Application() {
     }
 }
 
+/** The app's colours. White frosted glass is the one standard look; dark is only used when it is chosen in Settings. */
 object Appearance {
     private const val KEY = "appearance"
-    const val SYSTEM = "system"
     const val LIGHT = "light"
     const val DARK = "dark"
 
-    fun current(ctx: Context): String = ctx.getSharedPreferences("main", Context.MODE_PRIVATE)
-        .getString(KEY, SYSTEM) ?: SYSTEM
+    /** The chosen look. Anything but "dark" (also the old "same as device" choice) means the standard one. */
+    fun current(ctx: Context): String =
+        if (ctx.getSharedPreferences("main", Context.MODE_PRIVATE).getString(KEY, LIGHT) == DARK) DARK else LIGHT
 
+    /** Puts the chosen look into effect. */
     fun apply(ctx: Context) {
-        val mode = when (current(ctx)) {
-            LIGHT -> AppCompatDelegate.MODE_NIGHT_NO
-            DARK -> AppCompatDelegate.MODE_NIGHT_YES
-            else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
-        }
-        AppCompatDelegate.setDefaultNightMode(mode)
+        AppCompatDelegate.setDefaultNightMode(if (current(ctx) == DARK) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO)
     }
 
+    /** Saves a look and shows it at once. */
     fun choose(ctx: Context, value: String) {
         ctx.getSharedPreferences("main", Context.MODE_PRIVATE).edit().putString(KEY, value).apply()
         // AppCompat recreates the screen so every view and dialog picks up the new palette.

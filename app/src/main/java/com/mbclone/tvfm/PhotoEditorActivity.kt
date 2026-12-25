@@ -325,12 +325,12 @@ class PhotoEditorActivity : AppCompatActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         file = File(intent.getStringExtra("path") ?: run { finish(); return })
 
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(getColor(R.color.bg)) }
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = Glass.backdrop(context) }
         view = EditorView(this)
         view.onInfo = { hint.text = it }
-        hint = TextView(this).apply { textSize = 12f; setTextColor(getColor(R.color.text_dim)); setPadding(Ui.dp(this@PhotoEditorActivity, 16), Ui.dp(this@PhotoEditorActivity, 4), 0, Ui.dp(this@PhotoEditorActivity, 2)) }
+        hint = TextView(this).apply { textSize = 12f; setTextColor(tint(R.color.text_dim)); setPadding(Ui.dp(this@PhotoEditorActivity, 16), Ui.dp(this@PhotoEditorActivity, 4), 0, Ui.dp(this@PhotoEditorActivity, 2)) }
         barHolder = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(Ui.dp(this@PhotoEditorActivity, 12), Ui.dp(this@PhotoEditorActivity, 2), Ui.dp(this@PhotoEditorActivity, 12), Ui.dp(this@PhotoEditorActivity, 6)) }
-        hs = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(barHolder) }
+        hs = HorizontalScrollView(this).apply { isFocusable = false; isHorizontalScrollBarEnabled = false; addView(barHolder) }
         root.addView(view, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(hint); root.addView(hs)
         setContentView(root)
@@ -502,16 +502,8 @@ class PhotoEditorActivity : AppCompatActivity() {
         }
     }
 
-    private fun input(title: String, initial: String, done: (String) -> Unit) {
-        val et = EditText(this).apply {
-            setText(initial); setSingleLine(true); setTextColor(getColor(R.color.text))
-            setPadding(Ui.dp(this@PhotoEditorActivity, 24), Ui.dp(this@PhotoEditorActivity, 14), Ui.dp(this@PhotoEditorActivity, 24), Ui.dp(this@PhotoEditorActivity, 14))
-        }
-        val d = AlertDialog.Builder(this, R.style.DialogTheme).setTitle(title).setView(et)
-            .setNegativeButton("Cancel", null).setPositiveButton("OK") { _, _ -> done(et.text.toString()) }.create()
-        d.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
-        d.show(); et.selectAll()
-    }
+    /** Asks for one line of text. */
+    private fun input(title: String, initial: String, done: (String) -> Unit) = askText(this, title, initial, "OK", done = done)
 
     // =====================================================================================
     // Back and save
@@ -545,7 +537,7 @@ class PhotoEditorActivity : AppCompatActivity() {
                 hint.text = "Saving…"
                 bg.execute {
                     try {
-                        Fs.openOut(applicationContext, target).use { out ->
+                        Fs.replace(applicationContext, target) { out ->
                             val ok = b.compress(if (png) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG, 92, out)
                             if (!ok) throw java.io.IOException("Could not encode the picture")
                         }

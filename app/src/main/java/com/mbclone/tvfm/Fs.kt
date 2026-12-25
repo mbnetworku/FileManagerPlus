@@ -109,6 +109,26 @@ object Fs {
         }
     }
 
+    /**
+     * Rewrites a file safely: the new content goes to a hidden temporary file first and only takes the old one's place
+     * once it is complete, so a failed save never destroys the original.
+     */
+    fun replace(ctx: Context, f: File, write: (OutputStream) -> Unit) {
+        val dir = f.parentFile
+        if (dir != null && canWritePlain(dir)) {
+            val tmp = File.createTempFile(".mbfm-", ".part", dir)
+            try {
+                FileOutputStream(tmp).use { write(it); it.flush(); try { it.fd.sync() } catch (_: IOException) { } }
+                android.system.Os.rename(tmp.path, f.path)
+            } finally { tmp.delete() }
+            return
+        }
+        // Drives that only accept writes through a folder grant cannot swap files, so write into the document itself.
+        val doc = docFor(ctx, f, false)
+        if (doc != null) (ctx.contentResolver.openOutputStream(doc.uri, "wt") ?: throw IOException("Permission denied")).use(write)
+        else openOut(ctx, f).use(write)
+    }
+
     fun delete(ctx: Context, f: File): Boolean {
         if (!f.exists()) return true
         if (f.deleteRecursively()) return true

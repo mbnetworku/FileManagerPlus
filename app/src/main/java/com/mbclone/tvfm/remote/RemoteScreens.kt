@@ -1,6 +1,6 @@
 package com.mbclone.tvfm.remote
 
-import android.app.AlertDialog
+import androidx.appcompat.app.AlertDialog
 import android.content.Intent
 import android.os.Bundle
 import android.os.Environment
@@ -23,11 +23,12 @@ import com.mbclone.tvfm.Ops
 import com.mbclone.tvfm.PlayerActivity
 import com.mbclone.tvfm.R
 import com.mbclone.tvfm.Row
-import com.mbclone.tvfm.RowAdapter
 import com.mbclone.tvfm.TextEditorActivity
 import com.mbclone.tvfm.Ui
 import com.mbclone.tvfm.Util
 import com.mbclone.tvfm.showTv
+import com.mbclone.tvfm.tint
+import com.mbclone.tvfm.Glass
 import java.io.File
 import java.util.concurrent.Executors
 
@@ -40,7 +41,6 @@ object AppClip { @Volatile var files: List<File> = emptyList() }
 
 class RemoteHomeActivity : AppCompatActivity() {
     private lateinit var scr: Ui.Screen
-    private val adapter by lazy { RowAdapter(this) }
     private var conns: List<Conn> = emptyList()
     private var found: List<LanScan.Host> = emptyList()
     private var scanning = false
@@ -51,13 +51,12 @@ class RemoteHomeActivity : AppCompatActivity() {
         scr.bar.addView(Ui.button(this, "Add connection") { addDialog() })
         scr.bar.addView(Ui.button(this, "Scan network") { scan() })
         scr.bar.addView(Ui.button(this, "Close") { finish() })
-        scr.list.adapter = adapter
-        scr.list.setOnItemClickListener { _, _, p, _ -> rowClick(p) }
-        scr.list.setOnItemLongClickListener { _, _, p, _ -> manage(p); true }
+        scr.list.onClick = { p -> rowClick(p) }
+        scr.list.onLong = { p -> manage(p) }
         setContentView(scr.root)
     }
 
-    override fun onResume() { super.onResume(); render() }
+    override fun onResume() { super.onResume(); render(); if (!scr.bar.hasFocus()) scr.list.focusAt(scr.list.cursor) }
 
     private fun render() {
         conns = ConnStore.all(this)
@@ -67,12 +66,12 @@ class RemoteHomeActivity : AppCompatActivity() {
         conns.forEach { rows.add(Row(it.name, Types.label(it.type) + if (it.host.isNotEmpty()) "  •  ${it.host}" else "", tag = it)) }
         if (found.isNotEmpty() || scanning) rows.add(Row(if (scanning) "FOUND ON YOUR NETWORK (scanning…)" else "FOUND ON YOUR NETWORK", header = true))
         found.forEach { rows.add(Row(it.ip, it.services.joinToString(", "), tag = it)) }
-        adapter.rows = rows
+        scr.list.rows = rows
         scr.hint.text = "OK opens a connection. Hold OK on one to edit or remove it."
     }
 
     private fun rowClick(p: Int) {
-        when (val t = adapter.rows[p].tag) {
+        when (val t = scr.list.rows[p].tag) {
             is Conn -> startActivity(Intent(this, RemoteBrowserActivity::class.java).putExtra("id", t.id))
             is LanScan.Host -> {
                 val types = t.services.map { when (it) { "SMB" -> Types.SMB; "FTP" -> Types.FTP; else -> Types.SFTP } }
@@ -84,7 +83,7 @@ class RemoteHomeActivity : AppCompatActivity() {
     }
 
     private fun manage(p: Int) {
-        val c = adapter.rows[p].tag as? Conn ?: return
+        val c = scr.list.rows[p].tag as? Conn ?: return
         val labels = arrayListOf("Open", "Edit", "Remove")
         AlertDialog.Builder(this, R.style.DialogTheme).setTitle(c.name).setItems(labels.toTypedArray()) { _, i ->
             when (labels[i]) {
@@ -151,7 +150,6 @@ class RemoteBrowserActivity : AppCompatActivity() {
     private var entries: List<REntry> = emptyList()
     private val selected = LinkedHashSet<String>()
     private var selectMode = false
-    private val adapter by lazy { RowAdapter(this) }
     private val bg = Executors.newSingleThreadExecutor()
     private val ui = Handler(Looper.getMainLooper())
     private var busy = false
@@ -170,8 +168,7 @@ class RemoteBrowserActivity : AppCompatActivity() {
         bar.addView(Ui.button(this, "Select") { toggleSelect() })
         bar.addView(Ui.button(this, "Up") { goUp() })
         bar.addView(Ui.button(this, "Close") { finish() })
-        scr.list.adapter = adapter
-        scr.list.setOnItemClickListener { _, _, p, _ -> click(entries[p]) }
+        scr.list.onClick = { p -> click(entries[p]) }
         setContentView(scr.root)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -217,7 +214,7 @@ class RemoteBrowserActivity : AppCompatActivity() {
         }
     }
 
-    private fun reload() { load(stack.last().first, null, false) }
+    private fun reload() { stack.lastOrNull()?.let { load(it.first, null, false) } }
 
     private fun goUp() {
         if (stack.size <= 1) { Util.toast(this, "Already at the top"); return }
@@ -227,12 +224,12 @@ class RemoteBrowserActivity : AppCompatActivity() {
 
     private fun render() {
         val folderIcon = getDrawable(R.drawable.ic_folder)
-        adapter.rows = entries.map {
+        scr.list.rows = entries.map {
             Row(it.name, if (it.isDir) "Folder" else Util.size(it.size), if (it.modified > 0) Util.date(it.modified) else "",
                 if (it.isDir) folderIcon else null, checked = selected.contains(it.path), tag = it)
         }
         scr.hint.text = stack.joinToString(" › ") { it.second } + "   (${entries.size} items" + (if (selected.isNotEmpty()) ", ${selected.size} ticked" else "") + ")"
-        if (entries.isNotEmpty() && !scr.list.hasFocus()) scr.list.requestFocus()
+        if (entries.isNotEmpty() && !scr.list.hasFocus()) scr.list.focusAt(scr.list.cursor)
     }
 
     private fun error(title: String, e: Throwable) {
@@ -244,7 +241,7 @@ class RemoteBrowserActivity : AppCompatActivity() {
     private fun click(e: REntry) {
         if (selectMode || selected.isNotEmpty()) {
             if (!selected.add(e.path)) selected.remove(e.path)
-            val pos = scr.list.selectedItemPosition; render(); if (pos >= 0) scr.list.setSelection(pos); return
+            render(); return
         }
         if (e.isDir) load(e.path, e.name, true) else openFile(e)
     }
@@ -256,7 +253,7 @@ class RemoteBrowserActivity : AppCompatActivity() {
 
     private fun withTargets(block: (List<REntry>) -> Unit) {
         if (busy) { Util.toast(this, "Please wait, another transfer is running"); return }
-        val t = if (selected.isNotEmpty()) entries.filter { selected.contains(it.path) } else listOfNotNull(entries.getOrNull(scr.list.selectedItemPosition))
+        val t = if (selected.isNotEmpty()) entries.filter { selected.contains(it.path) } else listOfNotNull(entries.getOrNull(scr.list.cursor))
         if (t.isEmpty()) { Util.toast(this, "Highlight a file or folder first"); return }
         block(t)
     }
@@ -269,12 +266,12 @@ class RemoteBrowserActivity : AppCompatActivity() {
         busy = true
         val pr = Prog()
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(Ui.dp(this@RemoteBrowserActivity, 24), Ui.dp(this@RemoteBrowserActivity, 12), Ui.dp(this@RemoteBrowserActivity, 24), 0) }
-        val cur = TextView(this).apply { textSize = 15f; setTextColor(getColor(R.color.text)); maxLines = 1; ellipsize = TextUtils.TruncateAt.MIDDLE }
-        val bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 1000 }
-        val stat = TextView(this).apply { textSize = 13f; setTextColor(getColor(R.color.text_dim)) }
-        box.addView(cur); box.addView(bar, LinearLayout.LayoutParams(-1, Ui.dp(this, 16)).apply { topMargin = Ui.dp(this@RemoteBrowserActivity, 8); bottomMargin = Ui.dp(this@RemoteBrowserActivity, 6) }); box.addView(stat)
+        val cur = TextView(this).apply { textSize = 15f; setTextColor(tint(R.color.text)); maxLines = 1; ellipsize = TextUtils.TruncateAt.MIDDLE }
+        val bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 1000; progressDrawable = getDrawable(R.drawable.bar_usage) }
+        val stat = TextView(this).apply { textSize = 13f; setTextColor(tint(R.color.text_dim)) }
+        box.addView(cur); box.addView(bar, LinearLayout.LayoutParams(-1, Ui.dp(this, 8)).apply { topMargin = Ui.dp(this@RemoteBrowserActivity, 8); bottomMargin = Ui.dp(this@RemoteBrowserActivity, 6) }); box.addView(stat)
         val dlg = AlertDialog.Builder(this, R.style.DialogTheme).setTitle(title).setView(box).setCancelable(false).setNegativeButton("Cancel", null).create()
-        dlg.show()
+        dlg.show(); Glass.frost(dlg)
         dlg.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener { pr.cancelled = true; (it as TextView).text = "Cancelling…"; it.isEnabled = false }
         val t0 = SystemClock.elapsedRealtime()
         val ticker = object : Runnable {
@@ -364,6 +361,7 @@ class RemoteBrowserActivity : AppCompatActivity() {
     // ---------- Upload ----------
 
     private fun upload() {
+        if (fs == null || stack.isEmpty()) { Util.toast(this, "Not connected yet"); return }
         val files = AppClip.files.filter { it.exists() }
         if (busy) { Util.toast(this, "Please wait, another transfer is running"); return }
         if (files.isEmpty()) {
@@ -418,14 +416,12 @@ class RemoteBrowserActivity : AppCompatActivity() {
 
     // ---------- Folder / rename / delete ----------
 
-    private fun input(title: String, initial: String, ok: String, done: (String) -> Unit) {
-        val et = EditText(this).apply { setText(initial); setSingleLine(true); setTextColor(getColor(R.color.text)); setPadding(Ui.dp(this@RemoteBrowserActivity, 24), Ui.dp(this@RemoteBrowserActivity, 14), Ui.dp(this@RemoteBrowserActivity, 24), Ui.dp(this@RemoteBrowserActivity, 14)) }
-        val d = AlertDialog.Builder(this, R.style.DialogTheme).setTitle(title).setView(et).setNegativeButton("Cancel", null)
-            .setPositiveButton(ok) { _, _ -> done(et.text.toString().trim()) }.create()
-        d.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE); d.show(); et.selectAll()
-    }
+    /** Asks for one line of text. */
+    private fun input(title: String, initial: String, ok: String, done: (String) -> Unit) =
+        com.mbclone.tvfm.askText(this, title, initial, ok, baseOnly = true) { done(it.trim()) }
 
     private fun newFolder() {
+        if (fs == null || stack.isEmpty()) { Util.toast(this, "Not connected yet"); return }
         input("New folder", "New folder", "Create") { n ->
             if (n.isEmpty() || n.contains('/')) return@input
             bg.execute { try { fs!!.mkdir(stack.last().first, n); ui.post { reload() } } catch (e: Throwable) { ui.post { error("Cannot create folder", e) } } }
@@ -449,6 +445,6 @@ class RemoteBrowserActivity : AppCompatActivity() {
                     items.forEach { try { fs!!.delete(it) } catch (e: Throwable) { bad += "${it.name} — ${Ops.explain(e)}\n" } }
                     ui.post { selected.clear(); selectMode = false; reload(); if (bad.isNotEmpty()) error("Some items were not deleted", Exception(bad)) }
                 }
-            }.showTv()
+            }.showTv(careful = true)
     }
 }

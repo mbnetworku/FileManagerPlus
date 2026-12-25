@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Test builds only: lets "adb shell am instrument" run the self-test. Release builds do not contain it. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <instrumentation android:name="com.mbclone.tvfm.SelfTest" android:targetPackage="com.mbclone.tvfilemanager.debug" android:label="MB Files self-test" />
+</manifest>

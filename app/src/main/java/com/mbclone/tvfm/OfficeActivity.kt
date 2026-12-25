@@ -217,6 +217,7 @@ class SlideScroll(ctx: Context) : ScrollView(ctx) {
 class OfficeActivity : AppCompatActivity() {
     private lateinit var file: File
     private lateinit var scr: Ui.Screen
+    private lateinit var page: LinearLayout                 // the glass panel that holds the document
     private val bg = Executors.newSingleThreadExecutor()
     private var docBlocks: List<Block> = emptyList()
 
@@ -224,7 +225,7 @@ class OfficeActivity : AppCompatActivity() {
         super.onCreate(b)
         file = File(intent.getStringExtra("path") ?: run { finish(); return })
         scr = Ui.screen(this, file.name)
-        scr.root.removeView(scr.list)
+        page = (scr.list.parent as LinearLayout).apply { orientation = LinearLayout.VERTICAL; removeAllViews() }
         scr.hint.text = "Opening…"
         scr.bar.addView(Ui.button(this, "Open with another app") { Util.open(this, file) })
         scr.bar.addView(Ui.button(this, "Close") { finish() })
@@ -253,12 +254,19 @@ class OfficeActivity : AppCompatActivity() {
 
     private fun dp(v: Int) = Ui.dp(this, v)
 
+    /** Puts [v] into the glass panel, with the panel's round corners and a soft tone around the paper. */
+    private fun fill(v: View) {
+        v.background = GradientDrawable().apply { setColor(tint(R.color.track)); cornerRadius = dp(17).toFloat() }
+        v.clipToOutline = true
+        page.addView(v, LinearLayout.LayoutParams(-1, 0, 1f))
+    }
+
     // ---------- Word ----------
 
     private fun showDoc(blocks: List<Block>) {
         docBlocks = blocks
         val list = ScrollList(this).apply {
-            layoutManager = LinearLayoutManager(this@OfficeActivity); setBackgroundColor(0xFF3A3F47.toInt()); itemAnimator = null
+            layoutManager = LinearLayoutManager(this@OfficeActivity); itemAnimator = null
             val side = ((resources.displayMetrics.widthPixels - dp(40) - dp(760)) / 2).coerceAtLeast(dp(8))
             setPadding(side, dp(8), side, dp(8)); clipToPadding = true
             adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
@@ -273,7 +281,7 @@ class OfficeActivity : AppCompatActivity() {
                 }
             }
         }
-        scr.root.addView(list, LinearLayout.LayoutParams(-1, 0, 1f))
+        fill(list)
         scr.bar.addView(Ui.button(this, "Save as PDF") { savePdf() }, 0)
         scr.hint.text = "${blocks.size} blocks   •   UP/DOWN scroll (hold = faster)"
         list.requestFocus()
@@ -328,7 +336,7 @@ class OfficeActivity : AppCompatActivity() {
     // ---------- Excel ----------
 
     private fun showSheets(sheets: List<SheetData>) {
-        val cellInfo = TextView(this).apply { textSize = 13f; setTextColor(getColor(R.color.text)); setPadding(dp(8), dp(4), dp(8), dp(4)); maxLines = 2 }
+        val cellInfo = TextView(this).apply { textSize = 13f; setTextColor(tint(R.color.text)); setPadding(dp(8), dp(4), dp(8), dp(4)); maxLines = 2 }
         val grid = SheetView(this)
         grid.onCell = { cellInfo.text = it }
         var cur = 0
@@ -339,8 +347,8 @@ class OfficeActivity : AppCompatActivity() {
         if (sheets.size > 1) scr.bar.addView(Ui.button(this, "Choose sheet") {
             AlertDialog.Builder(this, R.style.DialogTheme).setTitle("Sheets").setItems(sheets.map { it.name }.toTypedArray()) { _, i -> open(i); grid.requestFocus() }.showTv()
         }, 0)
-        scr.root.addView(cellInfo)
-        scr.root.addView(grid, LinearLayout.LayoutParams(-1, 0, 1f))
+        page.addView(cellInfo)
+        fill(grid)
         open(0); grid.requestFocus()
     }
 
@@ -348,7 +356,7 @@ class OfficeActivity : AppCompatActivity() {
 
     private fun showSlides(slides: List<SlideData>) {
         val holder = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.WHITE); setPadding(dp(40), dp(28), dp(40), dp(28)) }
-        val scroll = SlideScroll(this).apply { setBackgroundColor(0xFF3A3F47.toInt()); addView(holder) }
+        val scroll = SlideScroll(this).apply { addView(holder) }
         var idx = 0
         fun show(i: Int) {
             idx = i.coerceIn(0, slides.size - 1)
@@ -362,7 +370,7 @@ class OfficeActivity : AppCompatActivity() {
         scroll.onStep = { show(idx + it) }
         scr.bar.addView(Ui.button(this, "◀ Previous") { show(idx - 1) }, 0)
         scr.bar.addView(Ui.button(this, "Next ▶") { show(idx + 1) }, 1)
-        scr.root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        fill(scroll)
         show(0); scroll.requestFocus()
     }
 }

@@ -59,7 +59,9 @@
         <activity android:name=".OfficeActivity" android:exported="false"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation" />
         <activity android:name=".TrashActivity" android:exported="false" />
-        <activity android:name=".AppsActivity" android:exported="false" />
+        <activity android:name=".AppsActivity" android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation" />
+        <activity android:name=".SettingsActivity" android:exported="false" />
         <activity android:name=".DuplicatesActivity" android:exported="false" />
         <activity
             android:name=".ImageViewerActivity"

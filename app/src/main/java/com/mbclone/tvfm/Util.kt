@@ -15,12 +15,33 @@ import java.util.Date
 
 /** Kinds of files, used for the coloured tile and for deciding how to open. */
 enum class Kind(val color: Int) {
-    FOLDER(0xFFF5B73B.toInt()), IMAGE(0xFF3FA66B.toInt()), VIDEO(0xFFB05AD6.toInt()),
+    FOLDER(0xFFF5B73B.toInt()), IMAGE(0xFF3FA66B.toInt()), VIDEO(0xFF1687B8.toInt()),
     AUDIO(0xFFE0703A.toInt()), ARCHIVE(0xFF8A7A5A.toInt()), APK(0xFF5BB45B.toInt()),
     DOC(0xFF4C7DD6.toInt()), OTHER(0xFF6B7587.toInt())
 }
 
 object Util {
+    /** Orders names the way people count: "Episode 2" comes before "Episode 10". Capital letters do not matter. */
+    fun compareNames(a: String, b: String): Int {
+        var i = 0; var j = 0
+        while (i < a.length && j < b.length) {
+            if (a[i] in '0'..'9' && b[j] in '0'..'9') {
+                var x = i; while (x < a.length && a[x] in '0'..'9') x++
+                var y = j; while (y < b.length && b[y] in '0'..'9') y++
+                val m = a.substring(i, x).trimStart('0'); val n = b.substring(j, y).trimStart('0')
+                val c = if (m.length != n.length) m.length - n.length else m.compareTo(n)      // longer number = bigger number
+                if (c != 0) return c
+                i = x; j = y
+            } else {
+                val c = a[i].lowercaseChar().compareTo(b[j].lowercaseChar())
+                if (c != 0) return c
+                i++; j++
+            }
+        }
+        val rest = (a.length - i) - (b.length - j)
+        return if (rest != 0) rest else a.compareTo(b)
+    }
+
     fun ext(name: String): String = if (name.contains('.')) name.substringAfterLast('.').lowercase() else ""
 
     fun kindOf(f: File, isDir: Boolean): Kind {
@@ -51,8 +72,8 @@ object Util {
 
     /** Opens a file with whatever app can handle it (video player, installer, etc.). */
     fun open(ctx: Context, f: File) {
-        // An APKM bundles several APKs, so it needs a split-package install session.
-        if (ext(f.name) == "apkm") { ApkmInstaller.install(ctx, f); return }
+        // These hold several APKs, so they need a split-package install session.
+        if (ApkmInstaller.handles(f.name)) { ApkmInstaller.install(ctx, f); return }
         val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext(f.name)) ?: "*/*"
         val isApk = ext(f.name) == "apk"
         // Android 8+ asks the user to allow "install unknown apps" for this app first.

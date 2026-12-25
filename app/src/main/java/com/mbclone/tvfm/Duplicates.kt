@@ -14,7 +14,6 @@ import java.util.concurrent.Executors
  */
 class DuplicatesActivity : AppCompatActivity() {
     private lateinit var scr: Ui.Screen
-    private val adapter by lazy { RowAdapter(this) }
     private val bg = Executors.newSingleThreadExecutor()
     private var groups: List<List<File>> = emptyList()
     private val marked = HashSet<String>()
@@ -26,15 +25,14 @@ class DuplicatesActivity : AppCompatActivity() {
         scr.bar.addView(Ui.button(this, "Mark extra copies") { markExtras() })
         scr.bar.addView(Ui.button(this, "Delete marked") { deleteMarked() })
         scr.bar.addView(Ui.button(this, "Close") { finish() })
-        scr.list.adapter = adapter
         // OK on a file ticks/unticks it; the first copy in each group is never ticked automatically.
-        scr.list.setOnItemClickListener { _, _, p, _ ->
-            val f = adapter.rows[p].tag as? File ?: return@setOnItemClickListener
+        scr.list.onClick = onClick@{ p ->
+            val f = scr.list.rows[p].tag as? File ?: return@onClick
             if (!marked.add(f.path)) marked.remove(f.path)
             render()
-            scr.list.setSelection(p)
         }
         setContentView(scr.root)
+        scr.bar.getChildAt(2).requestFocus()          // while it scans, OK or BACK leaves
         scan(intent.getStringExtra("root") ?: android.os.Environment.getExternalStorageDirectory().path)
     }
 
@@ -92,7 +90,8 @@ class DuplicatesActivity : AppCompatActivity() {
         md.digest().joinToString("") { "%02x".format(it) }
     } catch (_: Throwable) { null }
 
-    private fun render() {
+    /** Shows the groups. [toList] = false leaves the cursor on the buttons at the top. */
+    private fun render(toList: Boolean = true) {
         val rows = ArrayList<Row>()
         var waste = 0L
         groups.forEachIndexed { i, g ->
@@ -100,16 +99,17 @@ class DuplicatesActivity : AppCompatActivity() {
             waste += g[0].length() * (g.size - 1)
             g.forEach { f -> rows.add(Row(f.name, f.parent ?: "", Util.date(f.lastModified()), checked = marked.contains(f.path), tag = f)) }
         }
-        adapter.rows = rows
+        scr.list.rows = rows
         scr.hint.text = if (groups.isEmpty()) "No duplicate files found." else
             "${groups.size} group(s); extra copies waste ${Util.size(waste)}. OK ticks a file. ${marked.size} marked."
-        if (rows.isNotEmpty()) scr.list.requestFocus()
+        if (rows.isNotEmpty() && toList) scr.list.focusAt(scr.list.cursor)
     }
 
     private fun markExtras() {
         marked.clear()
         groups.forEach { g -> g.drop(1).forEach { marked.add(it.path) } }   // keep the first of each group
-        render()
+        render(false)
+        scr.bar.getChildAt(1).requestFocus()                                // "Delete marked" is the likely next step
     }
 
     private fun deleteMarked() {

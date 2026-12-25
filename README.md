@@ -4,13 +4,13 @@
 
 ### Your files. Your TV. One place.
 
-A file manager for **Android TV and Android phones**, with remote navigation, compact glass-style panels, and light or dark appearance.
+A file manager for **Android TV and Android phones**, with remote navigation and a white frosted-glass design.
 
 <a href="https://github.com/mbnetworku/MBFileManagerTV/releases/latest/download/MBFileManagerTV.apk">
   <img src="docs/assets/download-apk.svg" alt="Download the latest Android APK" width="280" height="64">
 </a>
 
-**Android 5.0+ · ARM 32-bit & 64-bit · Current release: 3.3.9**
+**Android 5.0+ · ARM 32-bit & 64-bit · Current release: 3.4.0**
 
 [Release notes](https://github.com/mbnetworku/MBFileManagerTV/releases/latest) · [Installation](#install-on-your-tv-or-phone) · [TV controls](#use-your-tv-remote) · [Security](SECURITY.md) · [Report a bug](https://github.com/mbnetworku/MBFileManagerTV/issues)
 
@@ -20,16 +20,21 @@ A file manager for **Android TV and Android phones**, with remote navigation, co
 
 ## Start with your files
 
-Browse internal storage, USB drives, and supported SD cards from a folder tree. Switch between a grid and a list, find a document, open a video, or copy files to another drive without leaving the app.
+Browse internal storage, USB drives, and supported SD cards. A details panel previews the file under the cursor and offers its actions one press away. Switch between a list and a grid, find a document, open a video, or copy files to another drive without leaving the app.
 
 | Organize | Open & edit | Connect |
 | --- | --- | --- |
 | Copy, move, rename, and select multiple files | PDF, image, audio, and video viewers | SMB / Windows shares and NAS |
 | Search, sort, favorites, and library categories | Office document previews and a text editor | FTP, FTPS, and SFTP servers |
 | Trash with restore, plus a duplicate finder | Photo editing and video trim / shrink tools | WebDAV servers |
-| ZIP creation and archive extraction | APK and ZIP-based APKM installation | Optional phone keyboard over your local network |
+| ZIP creation and archive extraction | APK, APKM, APKS, and XAPK installation | Optional phone keyboard over your local network |
+| Extract an installed app as an APK | Disable or enable apps, with your approval | |
 
-**New in 3.3.9:** install ZIP-based APKM bundles through Android's installer, follow the device's appearance automatically, or choose Light or Dark yourself.
+**Next version, 4.0 (in this source code, not yet a download):** a new white frosted-glass design, a details panel with previews, a new Apps screen that can extract, disable, and enable apps, a Settings screen, and a new photo viewer with zoom, turn, and slideshow.
+
+**In 3.4.0:** check for updates inside the app, and extract installed apps from the Apps screen.
+
+**In 3.3.9:** install ZIP-based APKM bundles through Android's installer, follow the device's appearance automatically, or choose Light or Dark yourself.
 
 ## Install on your TV or phone
 
@@ -59,41 +64,51 @@ Compare the result with the checksum file from the same release. Matching values
 
 | Control | Action |
 | --- | --- |
-| Direction buttons | Move focus between files, folders, and controls |
+| Direction buttons | Move between files, folders, and controls |
+| Right on a file | Go to the details panel with its actions; Left goes back |
+| Left on a file | Go to the side panel with drives, library, and tools |
+| Up on the first file | Go to the toolbar; Down goes back to the file |
 | OK / Select | Open the highlighted item or activate a button |
 | Hold OK, or press Menu / Info on a file | Show its actions |
 | Back | Close the current dialog or selection; in normal folder browsing, go up one folder |
 | Select in the toolbar | Enter multi-select, then press OK on the files you want |
-| More | Find tools such as network connections, apps, duplicate finder, and help |
+| Side panel | Open drives, library views, Apps, Network, Duplicates, Trash, and Settings |
 
 On a phone, tap to open and hold an item for its actions.
 
 ### Copy or move a file
 
-1. Highlight a file and choose **Copy** or **Cut** from its actions. Use **Select** first for several files.
+1. Highlight a file and choose **Copy** or **Move** from its actions. Use **Select** first for several files.
 2. Open the destination folder, including a USB drive if needed.
-3. Choose **Paste here**. If names clash, choose **Replace**, **Skip**, or **Keep both**.
+3. Choose **Paste**. If names clash, choose **Replace**, **Skip**, or **Keep both**.
 4. Wait for the transfer to finish before unplugging a drive. Use the progress dialog to cancel a running transfer.
 
 Local moves remove a source only after its copy succeeds. Local replacements stage the new file before replacing the old one, so they need extra free space. Keep backups of important files; **Delete forever** and **Empty Trash** cannot be undone by the app.
 
 ### Choose your appearance
 
-Open **Theme** in the TV toolbar, or **More → Appearance**:
+Open **Settings → Theme** in the side panel (version 4.0):
 
 | Setting | Result |
 | --- | --- |
-| Use device setting | Follow Android's light/dark setting; this is the default |
-| Light | Keep the light background and glass-style panels |
-| Dark | Keep the dark background and glass-style panels |
+| White glass (standard) | White frosted panels on a soft silver background |
+| Dark | Smoke-coloured glass on a dark background |
 
-On a TV that does not expose a system dark-mode setting, choose Light or Dark manually. Glass-style surfaces are part of the app's design; they do not require a system-wide blur effect.
+The app always starts with White glass and does not follow the device's dark setting. On Android 12 and newer, the screen behind a menu is blurred; older versions use a more solid menu instead.
 
-### Install an APKM
+### Extract, disable, or enable an app
 
-Open a `.apkm` file, or choose **Install APKM** from its actions. MB Files sends the base and split APKs to Android as one installation session. Review Android's confirmation to finish.
+Open **Apps** in the side panel and choose an app (version 4.0):
 
-This supports **ZIP-based APKM files**. Older encrypted APKM formats are not supported. Android checks package signatures and device compatibility; installing a bundle does not make a phone-only app suitable for a TV remote.
+- **Extract** saves a copy of the installed app. A normal app becomes one `.apk`; an app made of several parts becomes one `.apks` file. Choose internal storage (`Download/Extracted Apps`) or a USB drive. Only share apps you are allowed to share.
+- **Disable** stops an app and hides it without removing its data. **Enable** brings it back. Android does not let a normal app do this, so MB Files uses the device's own debugging service: turn on USB or network debugging in Developer options, then choose **Allow** when Android asks. [What this permission means](SECURITY.md).
+- The home screen, keyboard, Settings, and core system apps are protected and cannot be disabled here.
+
+### Install an APKM, APKS, or XAPK
+
+Open the file, or choose **Install** from its actions. MB Files sends the base and split APKs to Android as one installation session. Review Android's confirmation to finish.
+
+This supports **ZIP-based files**. Older encrypted APKM formats are not supported. Android checks package signatures and device compatibility; installing a bundle does not make a phone-only app suitable for a TV remote.
 
 ## File formats and network connections
 
@@ -115,14 +130,18 @@ Open **Network & Cloud** from the navigation or More menu to add a server. Googl
 | Network / Wi-Fi information | Reach configured servers and support local phone input |
 | Foreground service / wake lock | Keep long file transfers running |
 | Install / delete packages | Hand app installation and removal to Android's system flows |
+| See installed apps | List apps in the Apps screen |
+| Debugging approval (optional) | Disable or enable an app you choose; asked only when you use it |
 
 Read the [security policy](SECURITY.md) for download verification, current limitations, and private vulnerability reporting. For ordinary crashes, layout issues, or failed operations, [open a bug report](https://github.com/mbnetworku/MBFileManagerTV/issues/new) with the app version, Android version, steps, and exact error. Remove personal filenames and credentials from screenshots or logs.
 
 ## Release and test status
 
-**3.3.9 builds successfully as a signed release.** Its APKM installer and automatic appearance controls still need hands-on verification on the TV. A successful build is not proof that every function works.
+**3.4.0 is the current download.** Version **4.0** is in this source code and builds as a signed release; it is not published yet.
 
-TV checks on **3.3.8** confirmed installation, launch, main-screen rendering, a disposable file copy with matching checksums, and Back returning to the immediate parent folder. Full coverage of viewers, editors, network providers, phone layouts, and interrupted file replacement is still pending. See [AI_MEMORY.md](AI_MEMORY.md) for dated evidence and remaining checks.
+Checks for 4.0 on one Android 12 TV, with disposable files and remote keys: opening folders, copy and paste, rename, new folder, make and unpack ZIP, Trash and restore, search, sort, list and grid view, selecting several files, favorites, photo, PDF, Word and Excel viewers, video preview, sound playback, extracting single-file and split apps, and disabling and enabling an app. The built-in self-test also passes on internal and USB storage.
+
+Still without a hands-on check: network servers, the photo and video editors, the PowerPoint viewer, phone layouts, and interrupted file replacement. See [AI_MEMORY.md](AI_MEMORY.md) for dated evidence and remaining checks.
 
 ## Build from source
 

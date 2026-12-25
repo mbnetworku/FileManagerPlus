@@ -1,7 +1,7 @@
 package com.mbclone.tvfm.remote
 
 import android.app.Activity
-import android.app.AlertDialog
+import androidx.appcompat.app.AlertDialog
 import android.os.Handler
 import android.os.Looper
 import android.text.InputType
@@ -12,6 +12,8 @@ import android.widget.ScrollView
 import android.widget.TextView
 import com.mbclone.tvfm.R
 import com.mbclone.tvfm.Ui
+import com.mbclone.tvfm.tint
+import com.mbclone.tvfm.Glass
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.net.InetAddress
@@ -130,22 +132,22 @@ object Forms {
         val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(Ui.dp(act, 20), Ui.dp(act, 8), Ui.dp(act, 20), Ui.dp(act, 4)) }
         val addr = PhoneBridge.address()
         val msg = f.message + if (addr != null) "\n\nEasier on a phone: open this address on your phone (same Wi-Fi):\n$addr" else ""
-        box.addView(TextView(act).apply { text = msg; textSize = 13f; setTextColor(act.getColor(R.color.text_dim)) })
+        box.addView(TextView(act).apply { text = msg; textSize = 13f; setTextColor(act.tint(R.color.text_dim)) })
         val edits = f.fields.map { fl ->
             EditText(act).apply {
                 hint = fl.label; setText(fl.initial); setSingleLine(true); textSize = 15f
-                setTextColor(act.getColor(R.color.text)); setHintTextColor(act.getColor(R.color.text_dim))
+                setTextColor(act.tint(R.color.text)); setHintTextColor(act.tint(R.color.text_dim))
                 inputType = InputType.TYPE_CLASS_TEXT or if (fl.secret) InputType.TYPE_TEXT_VARIATION_PASSWORD else InputType.TYPE_TEXT_VARIATION_NORMAL
                 box.addView(this)
             }
         }
-        val sv = ScrollView(act).apply { addView(box) }
+        val sv = ScrollView(act).apply { isFocusable = false; addView(box) }
         var finished = false
         val dlg = AlertDialog.Builder(act, R.style.DialogTheme).setTitle(f.title).setView(sv)
             .setNegativeButton("Cancel") { _, _ -> PhoneBridge.clear() }
             .setPositiveButton(okLabel, null).create()
         dlg.setOnCancelListener { PhoneBridge.clear() }
-        dlg.show()
+        dlg.show(); Glass.frost(dlg)
         fun finish(v: Map<String, String>) { if (finished) return; finished = true; PhoneBridge.clear(); dlg.dismiss(); done(v) }
         dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             finish(f.fields.indices.associate { f.fields[it].key to edits[it].text.toString() })

@@ -38,6 +38,8 @@ The following are **current implementation limitations**, not completed security
 - Storage access lets the app change or delete files in accessible locations. Keep separate backups of valuable data. **Delete forever** and **Empty Trash** are irreversible within the app.
 - Opening or extracting a document, archive, image, or media file processes its contents through app code and libraries. Use trusted inputs; do not treat the built-in viewers as an isolated security sandbox.
 - APK/APKM installation is passed to Android for confirmation and package validation. This is not a malware scan or an assurance that a downloaded app is safe.
+- **Disabling and enabling apps (from 4.0)** uses the device's own debugging service. It is off until you approve it: the app creates a key in its private storage, connects only to `127.0.0.1` on the same device, and Android asks "Allow USB debugging?". Once allowed, MB Files can run shell commands on that device; it only uses this to disable or enable the app you selected. **Settings → App control → Remove** deletes the key from the app. To withdraw the approval on Android's side as well, choose **Revoke USB debugging authorizations** in Developer options. Network debugging also lets computers on your network ask for access, so turn it off when you do not need it.
+- **Extracted apps** are copies of installed APKs in shared storage, where other apps with storage access can read them. Only share apps you are allowed to share.
 - Android backup is disabled in the manifest. This does not protect data on a compromised or rooted device.
 
 ## Maintainer checks
