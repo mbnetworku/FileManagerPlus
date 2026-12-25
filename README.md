@@ -10,7 +10,7 @@ Browse your files, copy and move them, open documents and photos, play videos, c
   <img src="docs/assets/download-apk.svg" alt="Download the latest Android APK" width="280" height="64">
 </a>
 
-**Version 4.1.0** · Android 5.0 or newer · 32-bit and 64-bit ARM devices · [All releases](https://github.com/mbnetworku/FileManagerPlus/releases)
+**Version 4.1.0** · Android 5.0+ · ARM 32/64-bit · [All releases](https://github.com/mbnetworku/FileManagerPlus/releases)
 
 [Install](#install) · [Use it](#use-it) · [Network](#connect-to-a-network-computer-or-server) · [Help](#help) · [Security](SECURITY.md) · [Report a problem](https://github.com/mbnetworku/FileManagerPlus/issues/new)
 
