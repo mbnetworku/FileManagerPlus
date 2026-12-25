@@ -10,7 +10,7 @@ One app for **Android TV, phones and tablets**. It recognises the device and sho
   <img src="docs/assets/download-apk.svg" alt="Download the latest Android APK" width="280" height="64">
 </a>
 
-**Android 5.0+ · ARM 32-bit & 64-bit · Current release: 3.4.0**
+**Android 5.0+ · ARM 32-bit & 64-bit · Current release: 4.1.0**
 
 [Release notes](https://github.com/mbnetworku/MBFileManagerTV/releases/latest) · [Installation](#install-on-your-tv-or-phone) · [TV controls](#use-your-tv-remote) · [Security](SECURITY.md) · [Report a bug](https://github.com/mbnetworku/MBFileManagerTV/issues)
 
@@ -30,7 +30,7 @@ Browse internal storage, USB drives, and supported SD cards. A details panel pre
 | ZIP creation and archive extraction | APK, APKM, APKS, and XAPK installation | Optional phone keyboard over your local network |
 | Extract an installed app as an APK | Disable or enable apps, with your approval | |
 
-**Next version, 4.1 (in this source code, not yet a download):** the new name and icon, a white frosted-glass design, a details panel with previews, a new Apps screen that can extract, disable, and enable apps, a Settings screen, a new photo viewer with zoom, turn, and slideshow, and a complete touch layout for phones and tablets.
+**New in 4.1:** the new name and icon, a white frosted-glass design, a details panel with previews, a new Apps screen that can extract, disable, and enable apps, a Settings screen, a new photo viewer with zoom, turn, and slideshow, and a complete touch layout for phones and tablets.
 
 **In 3.4.0:** check for updates inside the app, and extract installed apps from the Apps screen.
 
@@ -41,7 +41,7 @@ Browse internal storage, USB drives, and supported SD cards. A details panel pre
 1. **[Download MBFileManagerTV.apk](https://github.com/mbnetworku/MBFileManagerTV/releases/latest/download/MBFileManagerTV.apk).** This is the app installer; GitHub's “Source code” ZIP is for developers.
 2. Transfer the APK to your TV's **Download** folder or a USB drive. On a phone, open it from Downloads.
 3. Open the APK in your existing file manager. If Android asks, allow that file manager to install apps, then choose **Install** or **Update**.
-4. Open **File Manager Plus** from your apps (version 3.4.0 is still called **MB File Manager TV**). Grant storage access when prompted so it can show and manage your files.
+4. Open **File Manager Plus** from your apps (versions up to 3.4.0 were called **MB File Manager TV**). Grant storage access when prompted so it can show and manage your files.
 
 Install updates over the existing app using the same signing key. If Android rejects an update, check the error before uninstalling: uninstalling removes app settings and saved connections. Device-managed installation restrictions must be handled through the device's supported settings or administrator.
 
@@ -153,7 +153,7 @@ Read the [security policy](SECURITY.md) for download verification, current limit
 
 ## Release and test status
 
-**3.4.0 is the current download.** Version **4.1** is in this source code and builds as a signed release; it is not published yet.
+**4.1.0 is the current download.** It is signed with the same key as the earlier releases, so it installs as an update over them.
 
 Checks on one Android 12 TV, with disposable files and remote keys: opening folders, copy and paste, rename, new folder, make and unpack ZIP, Trash and restore, search, sort, list and grid view, selecting several files, favorites, photo, PDF, Word and Excel viewers, video preview and trimming, sound playback, extracting single-file and split apps, and disabling and enabling an app. The built-in self-test also passes on internal and USB storage.
 
