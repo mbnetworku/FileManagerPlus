@@ -53,8 +53,8 @@ object Ui {
     /** Converts dp to pixels. */
     fun dp(ctx: Context, v: Int) = (v * ctx.resources.displayMetrics.density).toInt()
 
-    /** True on phones and small tablets, which get a touch layout instead of the TV one. */
-    fun compact(ctx: Context) = ctx.resources.configuration.screenWidthDp < 760
+    /** True on phones and tablets, which get a touch layout instead of the TV one. See [Device]. */
+    fun compact(ctx: Context) = !Device.isTv(ctx)
 
     /** A text button for tool rows. */
     fun button(ctx: Context, text: String, onClick: () -> Unit): TextView = TextView(ctx).apply {
@@ -132,16 +132,18 @@ object Ui {
         return Screen(root, title, hint, bar, list, body)
     }
 
-    /** Opens a menu of [acts] with icons. Long menus use two columns on a TV so they never need scrolling. */
-    fun menu(act: Activity, title: String, acts: List<Act>): AlertDialog {
-        val twoColumns = !compact(act) && acts.size > 6
+    /** Opens a menu of [acts] with icons, below [head] if there is one. Long menus use two columns so they need little or no scrolling. */
+    fun menu(act: Activity, title: String, acts: List<Act>, head: View? = null): AlertDialog {
+        val twoColumns = acts.size > 6
+        val high = if (compact(act)) 46 else 40                       // fingers need a little more room than a cursor
         val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(act, 12), dp(act, 6), dp(act, 12), dp(act, 12)) }
+        head?.let { box.addView(it) }
         lateinit var dlg: AlertDialog
-        val rows = acts.map { a -> iconButton(act, Act(a.label, a.icon, a.danger) { dlg.dismiss(); a.run() }, R.drawable.bg_menu_row, 40, 14f) }
+        val rows = acts.map { a -> iconButton(act, Act(a.label, a.icon, a.danger) { dlg.dismiss(); a.run() }, R.drawable.bg_menu_row, high, if (compact(act) && twoColumns) 13f else 14f) }
         val step = if (twoColumns) 2 else 1
         for (i in rows.indices step step) {
             val line = LinearLayout(act)
-            for (j in 0 until step) line.addView(rows.getOrNull(i + j) ?: View(act), LinearLayout.LayoutParams(0, dp(act, 40), 1f).apply { setMargins(dp(act, 2), dp(act, 1), dp(act, 2), dp(act, 1)) })
+            for (j in 0 until step) line.addView(rows.getOrNull(i + j) ?: View(act), LinearLayout.LayoutParams(0, dp(act, high), 1f).apply { setMargins(dp(act, 2), dp(act, 1), dp(act, 2), dp(act, 1)) })
             box.addView(line)
         }
         dlg = AlertDialog.Builder(act, R.style.DialogTheme).setTitle(title).setView(ScrollView(act).apply { isFocusable = false; addView(box) }).create()
@@ -439,7 +441,7 @@ class RailButton(ctx: Context, icon: Int, label: String) : LinearLayout(ctx) {
             imageTintList = ctx.tints(if (icon == R.drawable.ic_delete) R.color.on_row_danger else R.color.on_row_accent)
         }, LayoutParams(Ui.dp(ctx, 22), Ui.dp(ctx, 22)))
         addView(TextView(ctx).apply {
-            isDuplicateParentStateEnabled = true; text = label; textSize = 11f; maxLines = 1; gravity = Gravity.CENTER; setTextColor(ctx.tints(R.color.on_row))
+            isDuplicateParentStateEnabled = true; text = label; textSize = 10.5f; maxLines = 1; gravity = Gravity.CENTER; setTextColor(ctx.tints(R.color.on_row))
         }, LayoutParams(-2, -2))
         layoutParams = LayoutParams(Ui.dp(ctx, 64), -2).apply { rightMargin = Ui.dp(ctx, 6) }
     }

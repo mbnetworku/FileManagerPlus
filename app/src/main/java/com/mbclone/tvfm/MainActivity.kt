@@ -214,7 +214,7 @@ class MainActivity : AppCompatActivity() {
                     try { startActivityForResult(i, REQ_ALL_FILES); return } catch (_: Throwable) { }
                 }
             }
-            Util.toast(this, "This TV has no 'All files access' screen. Using the basic storage permission instead.")
+            Util.toast(this, "This device has no 'All files access' screen. Using the basic storage permission instead.")
         }
         askBasic()
     }
@@ -280,8 +280,8 @@ class MainActivity : AppCompatActivity() {
     private fun buildUi() {
         val frame = FrameLayout(this).apply { background = Glass.backdrop(this@MainActivity) }
         setContentView(frame)
-        // TVs start with rows; after that the user's own choice is kept.
-        gridMode = prefs.getBoolean("grid", compact)
+        // Start with rows; after that the user's own choice is kept.
+        gridMode = prefs.getBoolean("grid", false)
         root = LinearLayout(this).apply {
             orientation = if (compact) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
             clipChildren = false; clipToPadding = false
@@ -327,9 +327,9 @@ class MainActivity : AppCompatActivity() {
     private fun buildTv(files: View, view: View) {
         val side = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = Glass.panel(context, 24); setPadding(dp(7), dp(11), dp(7), dp(7)) }
         side.addView(LinearLayout(this).apply {
-            gravity = Gravity.CENTER_VERTICAL; setPadding(dp(11), 0, 0, dp(4))
-            addView(android.widget.ImageView(context).apply { setImageResource(R.drawable.ic_folder_w) }, LinearLayout.LayoutParams(dp(24), dp(24)))
-            addView(TextView(context).apply { text = "MB Files"; textSize = 16f; setTextColor(tint(R.color.text)); typeface = android.graphics.Typeface.DEFAULT_BOLD; setPadding(dp(9), 0, 0, 0) })
+            gravity = Gravity.CENTER_VERTICAL; setPadding(dp(8), 0, 0, dp(4))
+            addView(android.widget.ImageView(context).apply { setImageResource(R.drawable.ic_logo) }, LinearLayout.LayoutParams(dp(25), dp(25)))
+            addView(TextView(context).apply { text = getString(R.string.app_name); textSize = 13.5f; maxLines = 1; setTextColor(tint(R.color.text)); typeface = android.graphics.Typeface.DEFAULT_BOLD; setPadding(dp(8), 0, 0, 0) })
         })
         side.addView(sideList, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(side, LinearLayout.LayoutParams(dp(184), -1).apply { rightMargin = dp(12) })
@@ -397,9 +397,9 @@ class MainActivity : AppCompatActivity() {
     private fun buildGate(frame: FrameLayout) {
         gate = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(dp(16), dp(16), dp(16), dp(16)); visibility = View.GONE }
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; background = Glass.panel(context, 28); setPadding(dp(32), dp(26), dp(32), dp(26)) }
-        box.addView(TextView(this).apply { text = "MB Files needs access to your files"; textSize = 21f; typeface = android.graphics.Typeface.DEFAULT_BOLD; setTextColor(tint(R.color.text)); gravity = Gravity.CENTER })
+        box.addView(TextView(this).apply { text = "${getString(R.string.app_name)} needs access to your files"; textSize = 20f; typeface = android.graphics.Typeface.DEFAULT_BOLD; setTextColor(tint(R.color.text)); gravity = Gravity.CENTER })
         box.addView(TextView(this).apply {
-            text = "Choose \"Allow all files\", switch the permission on for this app, then press Back to return here.\nIf your TV has no such screen, use the basic permission instead."
+            text = "Choose \"Allow all files\", switch the permission on for this app, then go back to return here.\nIf your ${Device.word(this@MainActivity)} has no such screen, use the basic permission instead."
             textSize = 14f; setTextColor(tint(R.color.text_dim)); gravity = Gravity.CENTER; setPadding(0, dp(10), 0, dp(18))
         })
         box.addView(Ui.button(this, "Allow all files") { askAllFiles() }.apply { tag = "grant"; background = getDrawable(R.drawable.bg_primary); layoutParams = LinearLayout.LayoutParams(dp(270), dp(44)) })
@@ -408,12 +408,22 @@ class MainActivity : AppCompatActivity() {
         frame.addView(gate, ViewGroup.LayoutParams(-1, -1))
     }
 
+    /** How many tiles fit next to each other. */
+    private fun columns(): Int {
+        val taken = if (compact) 26 else 260 + if (prefs.getBoolean("pane", true)) 235 else 0
+        return ((resources.configuration.screenWidthDp - taken) / 116).coerceAtLeast(2)
+    }
+
+    /** Turning a phone changes how many tiles fit; the open folder and the place in the list stay as they are. */
+    override fun onConfigurationChanged(c: android.content.res.Configuration) {
+        super.onConfigurationChanged(c)
+        (list.layoutManager as? androidx.recyclerview.widget.GridLayoutManager)?.spanCount = columns()
+    }
+
     /** Tiles (grid) or rows (list), remembered between runs. */
     private fun applyViewMode() {
         adapter.grid = gridMode
-        val taken = if (compact) 26 else 260 + if (prefs.getBoolean("pane", true)) 235 else 0
-        val widthDp = resources.configuration.screenWidthDp - taken
-        list.layoutManager = if (gridMode) androidx.recyclerview.widget.GridLayoutManager(this, (widthDp / 116).coerceAtLeast(2)) else LinearLayoutManager(this)
+        list.layoutManager = if (gridMode) androidx.recyclerview.widget.GridLayoutManager(this, columns()) else LinearLayoutManager(this)
         list.adapter = adapter
         iconView.setImageResource(if (gridMode) R.drawable.ic_view_list else R.drawable.ic_view_grid)
     }
@@ -490,7 +500,7 @@ class MainActivity : AppCompatActivity() {
         Act("Delete", R.drawable.ic_delete, danger = true) { withTicked { confirmDelete(it) } }, Act("Select all", R.drawable.ic_selectall) { selectAll() })
 
     /** Runs [block] on the ticked items, or asks for some to be ticked first. */
-    private fun withTicked(block: (List<File>) -> Unit) { if (selected.isEmpty()) Util.toast(this, "Press OK on files to tick them first") else block(selected.map { File(it) }) }
+    private fun withTicked(block: (List<File>) -> Unit) { if (selected.isEmpty()) Util.toast(this, byInput("Press OK on files to tick them first", "Tap files to tick them first")) else block(selected.map { File(it) }) }
 
     private fun selectAll() { selectMode = true; adapter.items.forEach { selected.add(it.file.path) }; refreshList(); updateButtons() }
     private fun clearSelection() { selected.clear(); selectMode = false; refreshList(); updateButtons() }
@@ -510,7 +520,7 @@ class MainActivity : AppCompatActivity() {
         if (placesDlg?.isShowing == true) return
         (sideList.parent as? ViewGroup)?.removeView(sideList)
         val box = FrameLayout(this).apply { addView(sideList, FrameLayout.LayoutParams(-1, dp(440)).apply { setMargins(dp(14), 0, dp(14), 0) }) }
-        placesDlg = AlertDialog.Builder(this, R.style.DialogTheme).setTitle("MB Files").setView(box).setNegativeButton("Close", null).create().also { d ->
+        placesDlg = AlertDialog.Builder(this, R.style.DialogTheme).setTitle(R.string.app_name).setView(box).setNegativeButton("Close", null).create().also { d ->
             d.setOnDismissListener { box.removeView(sideList) }
             d.show(); Glass.frost(d)
         }
@@ -1008,7 +1018,17 @@ class MainActivity : AppCompatActivity() {
         if (searchMode && single) add("Show in folder", R.drawable.ic_folder_line) { exitSearch(); selected.clear(); f.parentFile?.let { go(it, f.name) } }
         if (t.any { it.isFile }) add("Share", R.drawable.ic_share) { Util.share(this, t) }
         add("Properties", R.drawable.ic_info) { properties(t) }
-        Ui.menu(this, if (single) f.name else "${t.size} items", acts)
+        Ui.menu(this, if (single) f.name else "${t.size} items", acts, if (compact && single) factCard(f, kind) else null)
+    }
+
+    /** Phone: the preview and facts of a file, shown above its actions. A TV has these in the details panel. */
+    private fun factCard(f: File, kind: Kind): View = FactCard(this).also { card ->
+        val lines = listOf(if (kind == Kind.FOLDER) "Folder" else "${Util.ext(f.name).uppercase().ifEmpty { "File" }}   ·   ${Util.size(f.length())}", Util.date(f.lastModified()))
+        card.icon(FileIcons.big(this, f, kind == Kind.FOLDER)); card.text(lines)
+        paneBg.execute {
+            val more = try { FileFacts.read(this, f, kind) } catch (_: Throwable) { FileFacts.None }
+            ui.post { card.text(lines + more.lines); more.picture?.let { card.picture(it) }; more.icon?.let { card.icon(it) } }
+        }
     }
 
     override fun onKeyDown(code: Int, ev: KeyEvent): Boolean {
@@ -1101,7 +1121,7 @@ class MainActivity : AppCompatActivity() {
             }
             if (picker.resolveActivity(packageManager) == null) {
                 AlertDialog.Builder(this, R.style.DialogTheme).setTitle("Cannot write to ${vol.label}")
-                    .setMessage("Android blocks writing to this drive and this TV has no folder picker to allow it.\n" +
+                    .setMessage("Android blocks writing to this drive and this device has no folder picker to allow it.\n" +
                             "Try formatting the drive as exFAT/NTFS, or give the app 'All files access'.")
                     .setPositiveButton("OK", null).showTv()
                 return

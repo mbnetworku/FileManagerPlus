@@ -27,6 +27,7 @@ import java.util.concurrent.Executors
  * PDF viewer built on Android's own PdfRenderer (no extra library).
  * Remote: LEFT/RIGHT = previous/next page, UP/DOWN = scroll (and move to the next page at the end),
  * OK = zoom in steps, MENU = jump to a page number, BACK = close.
+ * Touch: the page fits the screen; swipe turns it, pinch or double tap zooms, a tap shows or hides the buttons.
  */
 class PdfViewerActivity : AppCompatActivity() {
     private var renderer: PdfRenderer? = null
@@ -45,6 +46,8 @@ class PdfViewerActivity : AppCompatActivity() {
     private lateinit var img: ImageView
     private lateinit var info: TextView
     private lateinit var name: String
+    private var pan: ZoomPan? = null                              // only in the touch layout
+    private var bar: View? = null
     private val hideInfo = Runnable { info.visibility = View.GONE }
 
     override fun onCreate(b: Bundle?) {
@@ -57,12 +60,13 @@ class PdfViewerActivity : AppCompatActivity() {
         img = ImageView(this).apply { adjustViewBounds = true; scaleType = ImageView.ScaleType.FIT_START }
         hScroll = HorizontalScrollView(this).apply { isFocusable = false; isHorizontalScrollBarEnabled = false; addView(img) }
         vScroll = ScrollView(this).apply { isFocusable = false; isVerticalScrollBarEnabled = false; addView(hScroll) }
-        root.addView(vScroll, FrameLayout.LayoutParams(-1, -1))
+        if (Ui.compact(this)) buildTouch(root) else root.addView(vScroll, FrameLayout.LayoutParams(-1, -1))
         info = TextView(this).apply {
             setTextColor(tint(R.color.text)); setBackgroundResource(R.drawable.glass_bar); textSize = 14f
             setPadding(Ui.dp(this@PdfViewerActivity, 16), Ui.dp(this@PdfViewerActivity, 8), Ui.dp(this@PdfViewerActivity, 16), Ui.dp(this@PdfViewerActivity, 8))
         }
-        root.addView(info, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = Ui.dp(this@PdfViewerActivity, 16) })
+        root.addView(info, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = Ui.dp(this@PdfViewerActivity, if (pan != null) 92 else 16) })
+        info.maxLines = 1; info.ellipsize = android.text.TextUtils.TruncateAt.END
         setContentView(root)
 
         try {
@@ -78,13 +82,28 @@ class PdfViewerActivity : AppCompatActivity() {
         showPage(0)
     }
 
+    /** Phone and tablet: the whole page on the screen, moved with fingers, and a row of buttons at the bottom. */
+    private fun buildTouch(root: FrameLayout) {
+        hScroll.removeView(img); vScroll.removeView(hScroll)
+        img.adjustViewBounds = false; img.scaleType = ImageView.ScaleType.FIT_CENTER
+        root.addView(img, FrameLayout.LayoutParams(-1, -1))
+        val p = ZoomPan(img); pan = p
+        val b = Touch.bar(this, listOf(Act("Previous", R.drawable.ic_back) { showPage(page - 1) }, Act("Next", R.drawable.ic_chevron) { showPage(page + 1) },
+            Act("Zoom", R.drawable.ic_search) { if (p.zoom >= 3f) p.reset() else p.set(p.zoom.toInt() + 1f) }, Act("Go to", R.drawable.ic_doc) { gotoDialog() },
+            Act("Share", R.drawable.ic_share) { intent.getStringExtra("path")?.let { Util.share(this, listOf(File(it))) } }))
+        bar = b
+        Touch.dock(root, b, 420, 16)
+        p.listen(root, { b.visibility = if (b.visibility == View.VISIBLE) View.GONE else View.VISIBLE }) { showPage(page + it) }
+    }
+
+    /** Draws page [p] in the background and shows it. [toEnd] starts at the bottom, for going backwards. */
     private fun showPage(p: Int, toEnd: Boolean = false) {
         if (p < 0 || p >= pageCount) return
         page = p
         scrollToEndAfterLoad = toEnd
         val my = ++token
         val screenW = resources.displayMetrics.widthPixels
-        val zoom = zooms[zoomIdx]
+        val zoom = if (pan != null) 2f else zooms[zoomIdx]        // on a phone, drawn at twice the size so that zooming in stays sharp
         banner("Loading page ${p + 1}…")
         pool.execute {
             try {
@@ -100,6 +119,7 @@ class PdfViewerActivity : AppCompatActivity() {
                         ui.post {
                             if (my != token) { return@post }
                             img.setImageBitmap(bmp)
+                            pan?.let { it.reset(); banner("Page ${p + 1} of $pageCount   •   $name"); return@post }
                             hScroll.scrollTo(0, 0)
                             vScroll.post { vScroll.scrollTo(0, if (scrollToEndAfterLoad) bmp.height else 0) }
                             banner("Page ${p + 1} of $pageCount   •   zoom ${(zoom * 100).toInt()}%   •   $name")
@@ -125,6 +145,8 @@ class PdfViewerActivity : AppCompatActivity() {
     override fun onKeyDown(code: Int, ev: KeyEvent): Boolean {
         val step = resources.displayMetrics.heightPixels / 3
         val zoomed = zoomIdx > 0
+        // Touch layout with a keyboard or remote: the arrows only turn pages, unless they are on the buttons.
+        if (pan != null && code in listOf(KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER)) return super.onKeyDown(code, ev)
         when (code) {
             KeyEvent.KEYCODE_DPAD_RIGHT -> { if (zoomed) hScroll.smoothScrollBy(step, 0) else showPage(page + 1); return true }
             KeyEvent.KEYCODE_DPAD_LEFT -> { if (zoomed) hScroll.smoothScrollBy(-step, 0) else showPage(page - 1); return true }

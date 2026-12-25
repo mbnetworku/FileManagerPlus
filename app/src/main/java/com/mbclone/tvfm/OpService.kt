@@ -28,7 +28,7 @@ class OpService : Service() {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java),
             if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_IMMUTABLE else 0)
         val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, "ops") else Notification.Builder(this)
-        val n = b.setContentTitle("MB File Manager").setContentText(intent?.getStringExtra("text") ?: "Working on files…")
+        val n = b.setContentTitle(getString(R.string.app_name)).setContentText(intent?.getStringExtra("text") ?: "Working on files…")
             .setSmallIcon(android.R.drawable.stat_sys_download).setContentIntent(open).setOngoing(true).build()
         try { startForeground(7, n) } catch (_: Throwable) { }
         if (lock == null) {

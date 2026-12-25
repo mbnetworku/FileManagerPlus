@@ -1,0 +1,11 @@
+<!-- The app's mark, shown next to its name in the side panel. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="28dp" android:height="28dp" android:viewportWidth="124" android:viewportHeight="124">
+    <group android:translateX="-18" android:translateY="-23">
+        <path android:fillColor="#FF0A62D6" android:pathData="M32,54q0,-12 12,-12h24q5,0 9,4l7,8h32q12,0 12,12v44q0,12 -12,12h-72q-12,0 -12,-12z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M53,54h54q7,0 7,7v36q0,7 -7,7h-54q-7,0 -7,-7v-36q0,-7 7,-7z" />
+        <path android:strokeColor="#FF8DBBF3" android:strokeWidth="4" android:strokeLineCap="round" android:pathData="M56,64h34M56,72h46" />
+        <path android:fillColor="#EBD6E7FD" android:strokeColor="#FF7FB2F2" android:strokeWidth="4" android:pathData="M39,78h82q15,0 15,15v20q0,15 -15,15h-82q-15,0 -15,-15v-20q0,-15 15,-15z" />
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="4" android:strokeLineCap="round" android:pathData="M40,88h52" />
+    </group>
+</vector>

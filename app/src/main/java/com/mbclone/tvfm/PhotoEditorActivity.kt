@@ -36,7 +36,8 @@ enum class Tool { NONE, CROP, ADJUST, FILTER, DRAW, TEXT }
 
 /**
  * The picture and everything drawn over it. Works in picture pixels; the view only scales it to fit the screen.
- * While a tool is active the TV remote's arrow keys are used by the tool (see [onKeyDown]).
+ * While a tool is active the TV remote's arrow keys are used by the tool (see [onKeyDown]); on a phone the finger
+ * drags the crop box, draws, or moves the text (see [onTouchEvent]).
  */
 class EditorView(ctx: Context) : View(ctx) {
     var bmp: Bitmap? = null
@@ -68,6 +69,13 @@ class EditorView(ctx: Context) : View(ctx) {
     var penSize = 12f
     var text = "Text"
     var textSize = 80f
+    var placed = false                     // true once the text was stamped on the picture
+
+    // Touch
+    private val touch = Ui.compact(ctx)
+    private val near = 34 * ctx.resources.displayMetrics.density
+    private var fingerX = 0f; private var fingerY = 0f; private var fingerOn = false
+    private var gripX = 0; private var gripY = 0          // the held side of the crop box: -1 left/top, 1 right/bottom, 0 neither
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val over = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -120,10 +128,14 @@ class EditorView(ctx: Context) : View(ctx) {
                 when (cropEdge) {
                     0 -> c.drawLine(l, t, l, bt, over); 1 -> c.drawLine(l, t, r, t, over)
                     2 -> c.drawLine(r, t, r, bt, over); 3 -> c.drawLine(l, bt, r, bt, over)
-                    else -> { over.style = Paint.Style.STROKE; c.drawRect(l + 4, t + 4, r - 4, bt - 4, over) }
+                    else -> if (!touch) { over.style = Paint.Style.STROKE; c.drawRect(l + 4, t + 4, r - 4, bt - 4, over) }
+                }
+                if (touch) {                                                             // round grips for the finger
+                    over.style = Paint.Style.FILL; over.color = Color.parseColor("#4C9AFF")
+                    for (gx in floatArrayOf(l, r)) for (gy in floatArrayOf(t, bt)) c.drawCircle(gx, gy, near / 4, over)
                 }
             }
-            Tool.DRAW -> {
+            Tool.DRAW -> if (!touch || fingerOn) {
                 val (sx, sy) = toScreen(cx, cy)
                 over.style = Paint.Style.STROKE; over.strokeWidth = 2f
                 over.color = if (penDown) penColor else Color.WHITE
@@ -139,7 +151,7 @@ class EditorView(ctx: Context) : View(ctx) {
                 over.style = Paint.Style.STROKE; over.strokeWidth = 2f; over.color = Color.WHITE
                 c.drawRect(sx - 4, sy - textSize * s, sx + over.measureText(text) + 4, sy + 8, over)
             }
-            Tool.ADJUST -> {
+            Tool.ADJUST -> if (!touch) {
                 // A small readout of the four sliders, the active one highlighted.
                 over.style = Paint.Style.FILL; over.textSize = 30f; over.typeface = Typeface.DEFAULT
                 over.color = 0xCC000000.toInt(); c.drawRect(16f, 16f, 360f, 16f + 4 * 44f + 12, over)
@@ -148,7 +160,7 @@ class EditorView(ctx: Context) : View(ctx) {
                     c.drawText((if (i == adjIdx) "▶ " else "   ") + adjNames[i] + "  " + adj[i], 28f, 56f + i * 44f, over)
                 }
             }
-            Tool.FILTER -> {
+            Tool.FILTER -> if (!touch) {
                 over.style = Paint.Style.FILL; over.textSize = 34f; over.typeface = Typeface.DEFAULT_BOLD
                 over.color = 0xCC000000.toInt(); c.drawRect(16f, 16f, 420f, 70f, over)
                 over.color = Color.WHITE
@@ -156,6 +168,66 @@ class EditorView(ctx: Context) : View(ctx) {
             }
             Tool.NONE -> {}
         }
+    }
+
+    // ---------- Fingers ----------
+
+    /** Crop: drag a side, a corner or the whole box. Draw: the line follows the finger. Text: drag it to its place. */
+    @Suppress("ClickableViewAccessibility")
+    override fun onTouchEvent(e: android.view.MotionEvent): Boolean {
+        val b = image() ?: return false
+        if (tool != Tool.CROP && tool != Tool.DRAW && tool != Tool.TEXT || shown.width() <= 0f) return false
+        val s = shown.width() / b.width
+        fun px(v: Float) = ((v - shown.left) / s).coerceIn(0f, b.width.toFloat())
+        fun py(v: Float) = ((v - shown.top) / s).coerceIn(0f, b.height.toFloat())
+        val x = px(e.x); val y = py(e.y)
+        when (e.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN -> {
+                parent.requestDisallowInterceptTouchEvent(true); fingerOn = true
+                when (tool) {
+                    Tool.CROP -> grab(x, y, near / s)
+                    Tool.DRAW -> { cx = x; cy = y; work?.let { Canvas(it).drawPoint(x, y, pen()) } }
+                    else -> {}
+                }
+            }
+            android.view.MotionEvent.ACTION_MOVE -> when (tool) {
+                Tool.CROP -> pull(x - fingerX, y - fingerY, b)
+                Tool.DRAW -> work?.let { w ->
+                    val c = Canvas(w); val p = pen()
+                    // Android bundles fast movements; using every point keeps curves round.
+                    for (i in 0 until e.historySize) { val hx = px(e.getHistoricalX(i)); val hy = py(e.getHistoricalY(i)); c.drawLine(cx, cy, hx, hy, p); cx = hx; cy = hy }
+                    c.drawLine(cx, cy, x, y, p); cx = x; cy = y
+                }
+                else -> { cx = (cx + x - fingerX).coerceIn(0f, b.width.toFloat()); cy = (cy + y - fingerY).coerceIn(0f, b.height.toFloat()); placed = false }
+            }
+            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> fingerOn = false
+        }
+        fingerX = x; fingerY = y
+        invalidate()
+        return true
+    }
+
+    /** The brush for drawing. */
+    private fun pen() = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = penColor; strokeWidth = penSize; strokeCap = Paint.Cap.ROUND; style = Paint.Style.STROKE }
+
+    /** Finds out which side or corner of the crop box is under the finger; anywhere else holds the whole box. */
+    private fun grab(x: Float, y: Float, reach: Float) {
+        fun side(v: Float, a: Float, b: Float) = if (kotlin.math.abs(v - a) <= reach && kotlin.math.abs(v - a) <= kotlin.math.abs(v - b)) -1 else if (kotlin.math.abs(v - b) <= reach) 1 else 0
+        val within = x > crop.left - reach && x < crop.right + reach && y > crop.top - reach && y < crop.bottom + reach
+        gripX = if (within) side(x, crop.left, crop.right) else 0
+        gripY = if (within) side(y, crop.top, crop.bottom) else 0
+        cropEdge = when { gripX < 0 -> 0; gripX > 0 -> 2; gripY < 0 -> 1; gripY > 0 -> 3; else -> 4 }
+    }
+
+    /** Moves the held side, corner or box by a distance in picture pixels. */
+    private fun pull(dx: Float, dy: Float, b: Bitmap) {
+        val w = b.width.toFloat(); val h = b.height.toFloat(); val least = 40f
+        if (gripX == 0 && gripY == 0) { crop.offset(dx.coerceIn(-crop.left, w - crop.right), dy.coerceIn(-crop.top, h - crop.bottom)); return }
+        if (gripX < 0) crop.left = (crop.left + dx).coerceIn(0f, crop.right - least)
+        if (gripX > 0) crop.right = (crop.right + dx).coerceIn(crop.left + least, w)
+        if (gripY < 0) crop.top = (crop.top + dy).coerceIn(0f, crop.bottom - least)
+        if (gripY > 0) crop.bottom = (crop.bottom + dy).coerceIn(crop.top + least, h)
+        if (ratio > 0) fitRatio(b)
     }
 
     // ---------- Keys used by the active tool ----------
@@ -191,8 +263,7 @@ class EditorView(ctx: Context) : View(ctx) {
                 if (penDown && (dx != 0 || dy != 0)) {
                     val w = work
                     if (w != null) {
-                        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = penColor; strokeWidth = penSize; strokeCap = Paint.Cap.ROUND; style = Paint.Style.STROKE }
-                        Canvas(w).drawLine(px, py, cx, cy, p)
+                        Canvas(w).drawLine(px, py, cx, cy, pen())
                     }
                 }
             }
@@ -257,7 +328,8 @@ class EditorView(ctx: Context) : View(ctx) {
         val w = work ?: return
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = penColor; textSize = this@EditorView.textSize; typeface = Typeface.DEFAULT_BOLD }
         Canvas(w).drawText(text, cx, cy, p)
-        onInfo?.invoke("Text placed. Move and press OK again to add another, or choose Done.")
+        placed = true
+        onInfo?.invoke(context.byInput("Text placed. Move and press OK again to add another, or choose Done.", "Text placed. Drag it and tap Place again to add another, or tap Done."))
     }
 }
 
@@ -306,8 +378,10 @@ class PhotoEditorActivity : AppCompatActivity() {
     private lateinit var file: File
     private lateinit var view: EditorView
     private lateinit var hint: TextView
-    private lateinit var barHolder: LinearLayout
+    private lateinit var barHolder: android.view.ViewGroup
     private lateinit var hs: HorizontalScrollView
+    private lateinit var extra: LinearLayout               // touch: the sliders or filters of the active tool, above the buttons
+    private val phone by lazy { Ui.compact(this) }
     private var base: Bitmap? = null
     private val undo = ArrayList<Bitmap>()
     private var dirty = false
@@ -329,10 +403,11 @@ class PhotoEditorActivity : AppCompatActivity() {
         view = EditorView(this)
         view.onInfo = { hint.text = it }
         hint = TextView(this).apply { textSize = 12f; setTextColor(tint(R.color.text_dim)); setPadding(Ui.dp(this@PhotoEditorActivity, 16), Ui.dp(this@PhotoEditorActivity, 4), 0, Ui.dp(this@PhotoEditorActivity, 2)) }
-        barHolder = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(Ui.dp(this@PhotoEditorActivity, 12), Ui.dp(this@PhotoEditorActivity, 2), Ui.dp(this@PhotoEditorActivity, 12), Ui.dp(this@PhotoEditorActivity, 6)) }
-        hs = HorizontalScrollView(this).apply { isFocusable = false; isHorizontalScrollBarEnabled = false; addView(barHolder) }
+        barHolder = (if (phone) Flow(this) else LinearLayout(this)).apply { setPadding(Ui.dp(this@PhotoEditorActivity, 12), Ui.dp(this@PhotoEditorActivity, 2), Ui.dp(this@PhotoEditorActivity, 12), Ui.dp(this@PhotoEditorActivity, 6)) }
+        hs = HorizontalScrollView(this).apply { isFocusable = false; isHorizontalScrollBarEnabled = false; if (!phone) addView(barHolder) }
         root.addView(view, LinearLayout.LayoutParams(-1, 0, 1f))
-        root.addView(hint); root.addView(hs)
+        extra = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(Ui.dp(context, 12), 0, Ui.dp(context, 12), 0) }
+        root.addView(hint); root.addView(extra); root.addView(if (phone) barHolder else hs)
         setContentView(root)
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -377,7 +452,7 @@ class PhotoEditorActivity : AppCompatActivity() {
     }
 
     private fun showMainBar() {
-        view.tool = Tool.NONE; view.previewFilter = null
+        view.tool = Tool.NONE; view.previewFilter = null; extra.removeAllViews()
         setBar(
             btn("Rotate left") { geometry { rotate(-90f) } }, btn("Rotate right") { geometry { rotate(90f) } },
             btn("Flip ↔") { geometry { flip(true) } }, btn("Flip ↕") { geometry { flip(false) } },
@@ -424,7 +499,7 @@ class PhotoEditorActivity : AppCompatActivity() {
 
     private fun startCrop() {
         view.tool = Tool.CROP; view.ratio = ratios[ratioIdx]; view.resetCrop()
-        hint.text = "CROP: OK picks the edge (blue)  •  arrows move it  •  BACK = Apply/Cancel buttons"
+        hint.text = byInput("CROP: OK picks the edge (blue)  •  arrows move it  •  BACK = Apply/Cancel buttons", "Drag a corner, a side or the whole box, then tap Apply")
         toolBar(btn("Shape: ${ratioNames[ratioIdx]}") {
             ratioIdx = (ratioIdx + 1) % ratios.size; view.ratio = ratios[ratioIdx]; view.resetCrop()
             (barHolder.getChildAt(0) as TextView).text = "Shape: ${ratioNames[ratioIdx]}"
@@ -440,14 +515,50 @@ class PhotoEditorActivity : AppCompatActivity() {
 
     private fun startAdjust() {
         view.tool = Tool.ADJUST; view.adj.fill(0); view.adjIdx = 0; view.previewFilter = null
-        hint.text = "ADJUST: UP/DOWN choose  •  LEFT/RIGHT change  •  OK resets that slider  •  BACK = Apply/Cancel"
+        hint.text = byInput("ADJUST: UP/DOWN choose  •  LEFT/RIGHT change  •  OK resets that slider  •  BACK = Apply/Cancel", "Move the sliders, then tap Apply")
+        if (phone) sliders()
         toolBar { applyColor(view.previewFilter) }
         view.invalidate()
     }
 
+    /** Touch: one slider for brightness, contrast, saturation and warmth. */
+    private fun sliders() {
+        extra.removeAllViews()
+        view.adjNames.forEachIndexed { i, name ->
+            fun label(t: String) = TextView(this).apply { text = t; textSize = 13f; setTextColor(tint(R.color.text)) }
+            val value = label("0").apply { gravity = Gravity.END }
+            val bar = android.widget.SeekBar(this).apply {
+                max = 200; progress = 100; contentDescription = name
+                setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(s: android.widget.SeekBar?, p: Int, user: Boolean) { view.adj[i] = p - 100; value.text = "${p - 100}"; view.previewFilter = Filters.adjust(view.adj); view.invalidate() }
+                    override fun onStartTrackingTouch(s: android.widget.SeekBar?) {}
+                    override fun onStopTrackingTouch(s: android.widget.SeekBar?) {}
+                })
+            }
+            extra.addView(LinearLayout(this).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                addView(label(name), LinearLayout.LayoutParams(Ui.dp(context, 82), -2)); addView(bar, LinearLayout.LayoutParams(0, -2, 1f)); addView(value, LinearLayout.LayoutParams(Ui.dp(context, 38), -2))
+            }, LinearLayout.LayoutParams(-1, Ui.dp(this, 38)))
+        }
+    }
+
+    /** Touch: every filter as a button; the picture shows the chosen one at once. */
+    private fun filterChips() {
+        val row = LinearLayout(this)
+        Filters.names.forEachIndexed { i, name ->
+            row.addView(btn(name) {
+                view.filterIdx = i; view.previewFilter = Filters.filter(i); view.invalidate()
+                for (n in 0 until row.childCount) row.getChildAt(n).isSelected = n == i
+            }.apply { background = getDrawable(R.drawable.bg_chip); isSelected = i == 0 })
+        }
+        extra.removeAllViews()
+        extra.addView(HorizontalScrollView(this).apply { isFocusable = false; isHorizontalScrollBarEnabled = false; addView(row) }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = Ui.dp(this@PhotoEditorActivity, 6) })
+    }
+
     private fun startFilter() {
         view.tool = Tool.FILTER; view.filterIdx = 0; view.previewFilter = null
-        hint.text = "FILTERS: LEFT/RIGHT to browse  •  BACK = Apply/Cancel"
+        hint.text = byInput("FILTERS: LEFT/RIGHT to browse  •  BACK = Apply/Cancel", "Choose a filter, then tap Apply")
+        if (phone) filterChips()
         toolBar { applyColor(view.previewFilter) }
         view.invalidate()
     }
@@ -466,7 +577,7 @@ class PhotoEditorActivity : AppCompatActivity() {
         view.work = b.copy(Bitmap.Config.ARGB_8888, true)
         view.tool = Tool.DRAW; view.cx = b.width / 2f; view.cy = b.height / 2f; view.penDown = false
         view.penColor = colors[colorIdx]; view.penSize = sizes[sizeIdx] * max(1f, max(b.width, b.height) / 1000f)
-        hint.text = "DRAW: arrows move the cursor  •  OK = pen down/up  •  BACK = Done/Cancel buttons"
+        hint.text = byInput("DRAW: arrows move the cursor  •  OK = pen down/up  •  BACK = Done/Cancel buttons", "Draw with your finger, then tap Done")
         toolBar(colorButton(), sizeButton(), applyLabel = "Done") { view.work?.let { w -> showMainBar(); commit(w); focusFirstButton() } }
         view.invalidate()
     }
@@ -479,9 +590,12 @@ class PhotoEditorActivity : AppCompatActivity() {
             view.work = b.copy(Bitmap.Config.ARGB_8888, true)
             view.tool = Tool.TEXT; view.cx = b.width / 6f; view.cy = b.height / 2f
             view.penColor = colors[colorIdx]; view.textSize = 40f * sizes[sizeIdx] / 12f * max(1f, max(b.width, b.height) / 1000f)
-            hint.text = "TEXT: arrows move it  •  OK stamps it on the picture  •  BACK = Done/Cancel buttons"
-            toolBar(colorButton(), sizeButton(), btn("Edit text") { input("Text to add", view.text) { s -> if (s.isNotBlank()) { view.text = s; view.invalidate() } } },
-                applyLabel = "Done") { view.work?.let { w -> showMainBar(); commit(w); focusFirstButton() } }
+            hint.text = byInput("TEXT: arrows move it  •  OK stamps it on the picture  •  BACK = Done/Cancel buttons", "Drag the text to its place, then tap Done")
+            view.placed = false
+            val edit = btn("Edit text") { input("Text to add", view.text) { s -> if (s.isNotBlank()) { view.text = s; view.placed = false; view.invalidate() } } }
+            val more = if (phone) arrayOf(colorButton(), sizeButton(), edit, btn("Place") { view.stampText(); view.invalidate() }) else arrayOf(colorButton(), sizeButton(), edit)
+            // Done also stamps text that was moved but not placed yet, so it can never get lost.
+            toolBar(*more, applyLabel = "Done") { if (!view.placed) view.stampText(); view.work?.let { w -> showMainBar(); commit(w); focusFirstButton() } }
             view.invalidate()
         }
     }

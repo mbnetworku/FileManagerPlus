@@ -41,7 +41,7 @@ class SelfTest : Instrumentation() {
             val d = File(v.root, "MBFM_Test_auto")
             if (d.exists()) say("SKIP usb: ${d.path} already exists") else { d.mkdirs(); try { copying(d, "usb") } finally { d.deleteRecursively() } }
         } ?: say("SKIP usb: no drive")
-        trash(); archives(); saving(); media(); documents(); extracting(); keys(); savedKey(); rules(); names()
+        trash(); archives(); saving(); media(); documents(); extracting(); keys(); savedKey(); rules(); names(); devices()
         auto.deleteRecursively()
         say(if (failed == 0) "ALL PASSED" else "$failed FAILED")
         finish(if (failed == 0) Activity.RESULT_OK else Activity.RESULT_CANCELED, Bundle().apply { putString("stream", "\n$log\n") })
@@ -149,6 +149,7 @@ class SelfTest : Instrumentation() {
     /** Pictures, and the facts shown in the details panel. */
     private fun media() {
         val m = File(base, "media")
+        File(m, "clip.mp4").let { if (!it.exists()) Samples.film(it) }
         check("photo: loads small and the right way up") {
             val a = Thumbs.picture(File(m, "photo-2.jpg"), 480)!!; val b = Thumbs.picture(File(m, "photo-3-turned.jpg"), 480)!!
             if (a.width <= a.height || a.width >= 3000) "photo-2 is ${a.width}x${a.height}" else if (b.height <= b.width) "turned photo is ${b.width}x${b.height}" else if (Thumbs.picture(File(m, "broken.jpg"), 480) != null) "broken file accepted" else null
@@ -168,6 +169,11 @@ class SelfTest : Instrumentation() {
             val p = Office.readDocx(File(d, "sample.docx")).filterIsInstance<Para>().filter { it.runs.isNotEmpty() }
             val t = p.map { x -> x.runs.joinToString("") { it.text } }
             if (t.size != 2) "paragraphs: $t" else if (t[0] != "Word test heading" || !p[0].runs[0].bold) "heading: ${t[0]}" else if ("مرحبا" !in t[1]) "Arabic: ${t[1]}" else null
+        }
+        check("powerpoint: slides and their text") {
+            val f = File(auto, "talk.pptx"); auto.mkdirs(); Samples.slides(f)
+            val s = Office.readPptx(f).map { x -> x.blocks.filterIsInstance<Para>().map { p -> p.runs.joinToString("") { it.text } } }
+            if (s.size != 3 || s[1] != listOf("Slide number 2", "Some text on it")) "$s" else null
         }
         check("excel: sheet name and cells") {
             val x = Office.readXlsx(File(d, "sample.xlsx")).single()
@@ -234,6 +240,15 @@ class SelfTest : Instrumentation() {
         val want = listOf("a", "A1", "file 007", "file 8", "note 1.txt", "note 2.txt", "note 10.txt", "note 10b.txt", "z")
         val got = want.shuffled(java.util.Random(3)).sortedWith { a, b -> Util.compareNames(a, b) }
         if (got == want) null else got.toString()
+    }
+
+    /** Telling a TV from a phone, for the kinds of devices that exist. */
+    private fun devices() = check("device: TV and phone are told apart") {
+        fun j(mode: Boolean = false, feature: Boolean = false, touch: Boolean = true, battery: Boolean = true, phone: Boolean = true) = Device.judge(mode, feature, touch, battery, phone)
+        val wrong = listOf("Android TV" to j(mode = true, feature = true, touch = false, battery = false, phone = false), "Fire TV" to j(feature = true, battery = false, phone = false),
+            "plain box without touch" to j(touch = false, phone = false), "box that calls itself a tablet" to j(battery = false, phone = false),
+            "phone" to !j(), "tablet without a SIM" to !j(phone = false)).filter { !it.second }.map { it.first }
+        if (wrong.isNotEmpty()) "$wrong" else if (!Device.looksLikeTv(ctx)) "this TV was taken for a phone" else null
     }
 
     /** The key used for disabling apps: the signature must verify and the public key must follow Android's format. */

@@ -101,7 +101,7 @@ class DuplicatesActivity : AppCompatActivity() {
         }
         scr.list.rows = rows
         scr.hint.text = if (groups.isEmpty()) "No duplicate files found." else
-            "${groups.size} group(s); extra copies waste ${Util.size(waste)}. OK ticks a file. ${marked.size} marked."
+            "${groups.size} group(s); extra copies waste ${Util.size(waste)}. ${byInput("OK ticks", "Tap to tick")} a file. ${marked.size} marked."
         if (rows.isNotEmpty() && toList) scr.list.focusAt(scr.list.cursor)
     }
 
@@ -113,7 +113,7 @@ class DuplicatesActivity : AppCompatActivity() {
     }
 
     private fun deleteMarked() {
-        if (marked.isEmpty()) { Util.toast(this, "Nothing is marked. Use \"Mark extra copies\" or press OK on files."); return }
+        if (marked.isEmpty()) { Util.toast(this, "Nothing is marked. Use \"Mark extra copies\" or ${byInput("press OK on", "tap")} files."); return }
         AlertDialog.Builder(this, R.style.DialogTheme).setTitle("Delete ${marked.size} file(s)?")
             .setMessage("They go to the Trash, so you can restore them.")
             .setNegativeButton("Cancel", null)

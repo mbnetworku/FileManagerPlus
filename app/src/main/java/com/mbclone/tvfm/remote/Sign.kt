@@ -10,6 +10,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.mbclone.tvfm.Device
 import com.mbclone.tvfm.R
 import com.mbclone.tvfm.Ui
 import com.mbclone.tvfm.tint
@@ -107,7 +108,7 @@ object PhoneBridge {
             return
         }
         val f = form
-        if (f == null) { send("200 OK", wrap("MB File Manager", "<p>The TV is not asking for anything right now.</p>")); return }
+        if (f == null) { send("200 OK", wrap("File Manager Plus", "<p>The TV is not asking for anything right now.</p>")); return }
         val sb = StringBuilder("<p>${esc(f.message).replace("\n", "<br>")}</p>")
         if (f.link != null) sb.append("<p><a class=b href=\"${esc(f.link)}\">Open sign-in page</a></p>")
         sb.append("<form method=post action=\"/$token\">")
@@ -119,7 +120,7 @@ object PhoneBridge {
     }
 
     private fun esc(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
-    private fun wrap(t: String, body: String) = "<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'><title>MB File Manager</title>" +
+    private fun wrap(t: String, body: String) = "<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'><title>File Manager Plus</title>" +
             "<style>body{font-family:sans-serif;background:#0f1218;color:#f2f5fa;padding:20px;max-width:640px;margin:auto}" +
             "input{width:100%;padding:12px;margin:6px 0 14px;font-size:16px;box-sizing:border-box;border-radius:8px;border:0}" +
             "label{color:#9aa4b5;font-size:13px}.b{display:inline-block;background:#4c9aff;color:#fff;padding:12px 20px;border:0;border-radius:22px;font-size:16px;text-decoration:none}</style>" +
@@ -130,7 +131,8 @@ object PhoneBridge {
 object Forms {
     fun ask(act: Activity, f: Form, okLabel: String = "OK", done: (Map<String, String>) -> Unit) {
         val box = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL; setPadding(Ui.dp(act, 20), Ui.dp(act, 8), Ui.dp(act, 20), Ui.dp(act, 4)) }
-        val addr = PhoneBridge.address()
+        // Typing on another phone only helps on a TV; a phone has its own keyboard.
+        val addr = if (Device.isTv(act)) PhoneBridge.address() else null
         val msg = f.message + if (addr != null) "\n\nEasier on a phone: open this address on your phone (same Wi-Fi):\n$addr" else ""
         box.addView(TextView(act).apply { text = msg; textSize = 13f; setTextColor(act.tint(R.color.text_dim)) })
         val edits = f.fields.map { fl ->

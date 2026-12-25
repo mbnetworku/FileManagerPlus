@@ -78,6 +78,8 @@ object Office {
         for (i in 0 until m.length) { val a = m.item(i); if ((a.localName ?: a.nodeName.substringAfter(':')) == local) return a.nodeValue }
         return null
     }
+    /** The relationship number ("r:id"). A slide also has a plain "id" with another meaning, so only the one with a prefix counts. */
+    fun Element.link(): String? = (0 until attributes.length).map { attributes.item(it) }.firstOrNull { it.nodeName.endsWith(":id") }?.nodeValue
     fun Element.descendants(local: String, out: MutableList<Element> = ArrayList()): List<Element> {
         for (k in kids()) { if (k.name() == local) out.add(k); k.descendants(local, out) }
         return out
@@ -378,7 +380,7 @@ object Office {
         Pkg(f).use { pkg ->
             val pres = dom(pkg.bytes("ppt/presentation.xml") ?: throw OfficeUnsupported("Not a PowerPoint file."))
             val relMap = rels(pkg, "ppt/_rels/presentation.xml.rels", "ppt")
-            val slidePaths = pres.kid("sldIdLst")?.kids()?.mapNotNull { relMap[it.attr("id") ?: ""] } ?: emptyList()
+            val slidePaths = pres.kid("sldIdLst")?.kids()?.mapNotNull { relMap[it.link() ?: ""] } ?: emptyList()
             val slides = ArrayList<SlideData>()
             var images = 0
             for (sp in slidePaths) {

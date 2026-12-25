@@ -113,7 +113,10 @@ object Trimmer {
     }
 }
 
-/** The strip under the picture: shows the whole video, the part you keep, and where you are. */
+/**
+ * The strip under the picture: shows the whole video, the part you keep, and where you are. A finger can drag the
+ * two ends of the kept part, or anywhere else to move through the video.
+ */
 class TrimBar(ctx: Context) : View(ctx) {
     var duration = 1L
     var pos = 0L
@@ -121,8 +124,11 @@ class TrimBar(ctx: Context) : View(ctx) {
     var end = 1L
     var onSeek: ((Long) -> Unit)? = null
     var onToggle: (() -> Unit)? = null
+    var onRange: (() -> Unit)? = null                    // a finger moved the start or the end
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val r = RectF()
+    private var held = 0                                  // what the finger holds: 1 start, 2 end, 0 the place in the video
+    private val ink = ctx.tint(R.color.text)
 
     init {
         isFocusable = true
@@ -139,17 +145,42 @@ class TrimBar(ctx: Context) : View(ctx) {
         val dn = resources.displayMetrics.density
         val pad = 14 * dn
         val w = width - 2 * pad
-        val top = height / 2f - 9 * dn
+        val top = height / 2f - 15 * dn
         fun x(ms: Long) = pad + w * (ms.toFloat() / duration.coerceAtLeast(1))
         p.style = Paint.Style.FILL
-        p.color = 0xFF39414F.toInt(); r.set(pad, top, pad + w, top + 18 * dn); c.drawRoundRect(r, 6 * dn, 6 * dn, p)
-        p.color = 0xFF4C9AFF.toInt(); r.set(x(start), top, x(end), top + 18 * dn); c.drawRoundRect(r, 6 * dn, 6 * dn, p)
-        p.color = Color.WHITE
+        // With the remote on it, the whole strip is blue; then everything on it is light instead of dark.
+        val lit = isFocused; val ink = if (lit) Color.WHITE else this.ink
+        p.color = if (lit) 0x66001B44 else 0xFF39414F.toInt(); r.set(pad, top, pad + w, top + 18 * dn); c.drawRoundRect(r, 6 * dn, 6 * dn, p)
+        p.color = if (lit) 0xFFCFE4FF.toInt() else 0xFF4C9AFF.toInt(); r.set(x(start), top, x(end), top + 18 * dn); c.drawRoundRect(r, 6 * dn, 6 * dn, p)
+        p.color = ink
         c.drawRect(x(start) - 2 * dn, top - 8 * dn, x(start) + 2 * dn, top + 26 * dn, p)         // start marker
         c.drawRect(x(end) - 2 * dn, top - 8 * dn, x(end) + 2 * dn, top + 26 * dn, p)             // end marker
         p.color = 0xFFFFB300.toInt(); c.drawRect(x(pos) - 1.5f * dn, top - 12 * dn, x(pos) + 1.5f * dn, top + 30 * dn, p)   // playhead
-        p.color = Color.WHITE; p.textSize = 12 * dn
+        p.color = ink; p.textSize = 12 * dn
         c.drawText("${fmt(pos)} / ${fmt(duration)}     keep ${fmt(start)} → ${fmt(end)}  (${fmt(end - start)})", pad, height - 6 * dn, p)
+    }
+
+    /** Takes hold of the nearest marker, or of the playing position when no marker is close. */
+    @Suppress("ClickableViewAccessibility")
+    override fun onTouchEvent(e: android.view.MotionEvent): Boolean {
+        val dn = resources.displayMetrics.density; val pad = 14 * dn; val w = (width - 2 * pad).coerceAtLeast(1f)
+        fun x(ms: Long) = pad + w * (ms.toFloat() / duration.coerceAtLeast(1))
+        val ms = ((e.x - pad) / w * duration).toLong().coerceIn(0, duration)
+        when (e.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN -> {
+                parent.requestDisallowInterceptTouchEvent(true)
+                val a = kotlin.math.abs(e.x - x(start)); val b = kotlin.math.abs(e.x - x(end)); val near = 22 * dn
+                held = if (a <= near && a <= b) 1 else if (b <= near) 2 else 0
+                if (held == 0) onSeek?.invoke(ms)
+            }
+            android.view.MotionEvent.ACTION_MOVE -> when (held) {
+                1 -> { start = ms.coerceAtMost((end - 100).coerceAtLeast(0)); onSeek?.invoke(start); onRange?.invoke() }
+                2 -> { end = ms.coerceAtLeast((start + 100).coerceAtMost(duration)); onSeek?.invoke(end); onRange?.invoke() }
+                else -> onSeek?.invoke(ms)
+            }
+        }
+        invalidate()
+        return true
     }
 
     override fun onKeyDown(code: Int, ev: KeyEvent): Boolean {
@@ -216,11 +247,14 @@ class VideoEditorActivity : AppCompatActivity() {
         bar = TrimBar(this)
         bar.onSeek = { player.seekTo(it); bar.pos = it; bar.invalidate() }
         bar.onToggle = { togglePlay() }
+        bar.onRange = { hint.text = "Keep ${bar.fmt(bar.start)} to ${bar.fmt(bar.end)}, then choose Save trimmed" }
+        if (Ui.compact(this)) { pv.setOnClickListener { togglePlay() }; pv.isFocusable = false }
         hint = TextView(this).apply { textSize = 12f; setTextColor(tint(R.color.text_dim)); setPadding(dp(16), dp(4), dp(16), dp(2)) }
-        hint.text = "${file.name}   •   LEFT/RIGHT move through the video, OK plays/pauses, then use the buttons"
+        hint.text = "${file.name}   •   ${byInput("LEFT/RIGHT move through the video, OK plays/pauses, then use the buttons", "Drag the two ends of the bar to choose the part to keep. Tap the picture to play.")}"
 
-        val row1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(12), dp(2), dp(12), dp(2)) }
-        val row2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(12), dp(2), dp(12), dp(8)) }
+        val phone = Ui.compact(this)
+        val row1 = (if (phone) Flow(this) else LinearLayout(this)).apply { setPadding(dp(12), dp(2), dp(12), dp(2)) }
+        val row2 = (if (phone) Flow(this) else LinearLayout(this)).apply { setPadding(dp(12), dp(2), dp(12), dp(8)) }
         row1.addView(Ui.button(this, "Play / Pause") { togglePlay() })
         row1.addView(Ui.button(this, "◀ 0.1s") { bar.onSeek?.invoke((bar.pos - 100).coerceAtLeast(0)) })
         row1.addView(Ui.button(this, "0.1s ▶") { bar.onSeek?.invoke((bar.pos + 100).coerceAtMost(bar.duration)) })
@@ -235,12 +269,12 @@ class VideoEditorActivity : AppCompatActivity() {
         row2.addView(rot)
         row2.addView(Ui.button(this, "Shrink size…") { shrinkDialog() })
         row2.addView(Ui.button(this, "Close") { finish() })
-        val hs1 = HorizontalScrollView(this).apply { isFocusable = false; isHorizontalScrollBarEnabled = false; addView(row1) }
-        val hs2 = HorizontalScrollView(this).apply { isFocusable = false; isHorizontalScrollBarEnabled = false; addView(row2) }
+        // A phone shows all buttons at once in several rows; on a TV each row scrolls sideways with the remote.
+        fun strip(row: View) = if (phone) row else HorizontalScrollView(this).apply { isFocusable = false; isHorizontalScrollBarEnabled = false; addView(row) }
 
         root.addView(pv, LinearLayout.LayoutParams(-1, 0, 1f))
-        root.addView(bar, LinearLayout.LayoutParams(-1, dp(64)).apply { setMargins(dp(12), dp(6), dp(12), 0) })
-        root.addView(hint); root.addView(hs1); root.addView(hs2)
+        root.addView(bar, LinearLayout.LayoutParams(-1, dp(76)).apply { setMargins(dp(12), dp(2), dp(12), 0) })
+        root.addView(hint); root.addView(strip(row1)); root.addView(strip(row2))
         setContentView(root)
         bar.requestFocus()
         ui.post(tick)

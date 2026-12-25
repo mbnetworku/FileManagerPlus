@@ -115,7 +115,7 @@ object AppTools {
                 result.onSuccess { f ->
                     AlertDialog.Builder(act, R.style.DialogTheme).setTitle("$label saved")
                         .setMessage("${f.name}\n${Util.size(f.length())}\n\n${f.parent}" +
-                            if (f.extension == "apks") "\n\nThis app is made of several parts, so they were saved together. Open the file in MB Files to install it." else "")
+                            if (f.extension == "apks") "\n\nThis app is made of several parts, so they were saved together. Open the file in File Manager Plus to install it." else "")
                         .setPositiveButton("Done", null)
                         .setNegativeButton("Open folder") { _, _ -> openFolder(act, f) }.showTv()
                 }.onFailure { e ->
@@ -140,13 +140,16 @@ object AppTools {
     private val core = setOf("android", "com.android.systemui", "com.android.settings", "com.android.tv.settings", "com.android.shell",
         "com.android.phone", "com.android.bluetooth", "com.android.externalstorage", "com.android.packageinstaller",
         "com.google.android.packageinstaller", "com.android.permissioncontroller", "com.google.android.permissioncontroller",
-        "com.android.networkstack", "com.google.android.networkstack", "com.android.keychain", "com.android.se", "com.android.location.fused",
-        "com.google.android.ext.services", "com.android.webview", "com.google.android.webview", "com.google.android.tv.remote.service")
+        "com.android.networkstack", "com.google.android.networkstack", "com.android.keychain", "com.android.location.fused",
+        "com.google.android.ext.services", "com.android.webview", "com.google.android.webview", "com.google.android.tv.remote.service",
+        // Phones: calls and texts, and the security parts that some makers' phones refuse to start without.
+        "com.android.server.telecom", "com.android.mms.service", "com.android.nfc", "com.android.se", "com.miui.securitycenter", "com.miui.securityadd",
+        "com.lbe.security.miui", "com.xiaomi.finddevice", "com.samsung.android.knox.containercore")
 
     /** Explains why an app must stay on, or returns null when it may be disabled. */
     fun whyProtected(ctx: Context, a: ApplicationInfo): String? {
         val pkg = a.packageName
-        if (pkg == ctx.packageName) return "This is MB Files itself."
+        if (pkg == ctx.packageName) return "This is File Manager Plus itself."
         val home = ctx.packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)
         if (home?.activityInfo?.packageName == pkg) return "This is your home screen. Switch to another home app first."
         val keyboard = Settings.Secure.getString(ctx.contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)?.substringBefore('/')
@@ -162,7 +165,7 @@ object AppTools {
         val system = p.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0
         AlertDialog.Builder(act, R.style.DialogTheme).setTitle("Disable $label?")
             .setMessage("It stops running and disappears from the home screen. Its data stays, and you can enable it here again at any time." +
-                if (system) "\n\nThis app came with the TV. If something stops working afterwards, enable it again." else "")
+                if (system) "\n\nThis app came with the ${Device.word(act)}. If something stops working afterwards, enable it again." else "")
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Disable") { _, _ -> change(act, p.packageName, label, false, done) }.showTv(careful = system)
     }
@@ -172,7 +175,7 @@ object AppTools {
         if (!Regex("[A-Za-z0-9._]+").matches(pkg)) return          // only a real package name may reach the shell
         val user = android.os.Process.myUid() / 100_000
         val cmd = if (enable) "pm enable --user $user $pkg" else "pm disable-user --user $user $pkg"
-        control(act, cmd, "${if (enable) "Enabling" else "Disabling"} $label") { answer ->
+        control(act, cmd, "${if (enable) "Enabling" else "Disabling"} $label", pkg) { answer ->
             val now = try { act.packageManager.getApplicationInfo(pkg, 0).enabled } catch (_: Throwable) { !enable }
             if (now == enable) Util.toast(act, if (enable) "$label is on again" else "$label is disabled")
             else problem(act, "$label was not changed", "Android answered:\n${answer.lines().firstOrNull { it.isNotBlank() } ?: "nothing"}".take(300))
@@ -190,39 +193,52 @@ object AppTools {
      * Runs [cmd] with the device's own debugging shell. The first time it explains what is about to happen, because
      * Android then asks the user for permission.
      */
-    fun control(act: Activity, cmd: String, title: String, ok: (String) -> Unit) {
-        if (approved(act)) { runControl(act, cmd, title, ok); return }
+    fun control(act: Activity, cmd: String, title: String, pkg: String? = null, ok: (String) -> Unit) {
+        if (approved(act)) { runControl(act, cmd, title, pkg, ok); return }
         AlertDialog.Builder(act, R.style.DialogTheme).setTitle("One-time permission")
             .setMessage("Android only lets its own debugging service switch apps off or on.\n\n" +
-                "Next, the TV asks \"Allow USB debugging?\". Tick \"Always allow from this computer\" and choose Allow. " +
-                "\"This computer\" is MB Files on this TV; nothing leaves the device. You can undo this in Settings.")
-            .setPositiveButton("Continue") { _, _ -> runControl(act, cmd, title, ok) }
+                "Next, your ${Device.word(act)} asks \"Allow USB debugging?\". Tick \"Always allow from this computer\" and choose Allow. " +
+                "\"This computer\" is File Manager Plus on this ${Device.word(act)}; nothing leaves the device. You can undo this in Settings.")
+            .setPositiveButton("Continue") { _, _ -> runControl(act, cmd, title, pkg, ok) }
             .setNegativeButton("Cancel", null).showTv()
     }
 
     /** Sends the command in the background and turns every possible failure into a clear next step. */
-    private fun runControl(act: Activity, cmd: String, title: String, ok: (String) -> Unit) {
+    private fun runControl(act: Activity, cmd: String, title: String, pkg: String?, ok: (String) -> Unit) {
         val busy = Busy(act, title) { }
         busy.say("Connecting…")
         bg.execute {
-            val r = try { Result.success(Adb.shell(act.applicationContext, cmd) { busy.say("Waiting for you to choose Allow on the TV…") }) }
+            val r = try { Result.success(Adb.shell(act.applicationContext, cmd) { busy.say("Waiting for you to choose Allow on the ${Device.word(act)}…") }) }
                     catch (e: Throwable) { Result.failure(e) }
             act.runOnUiThread {
                 busy.close()
                 if (act.isDestroyed) return@runOnUiThread
                 r.onSuccess { setApproved(act, true); ok(it) }.onFailure { e ->
                     when (e) {
-                        is AdbOff -> AlertDialog.Builder(act, R.style.DialogTheme).setTitle("Debugging is off")
+                        is AdbOff -> if (!Device.looksLikeTv(act)) phoneControl(act, pkg) else AlertDialog.Builder(act, R.style.DialogTheme).setTitle("Debugging is off")
                             .setMessage("To switch apps off or on, first turn on \"USB debugging\" (or \"Network debugging\") in the TV's Developer options.\n\n" +
                                 "Developer options appear after you press OK seven times on Build number, in the TV's About page.")
                             .setPositiveButton("Open Developer options") { _, _ -> open(act, Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }
                             .setNegativeButton("Close", null).showTv()
-                        is AdbRefused -> { setApproved(act, false); problem(act, "Permission was not given", "Try again, and choose Allow when the TV asks about debugging.") }
+                        is AdbRefused -> { setApproved(act, false); problem(act, "Permission was not given", "Try again, and choose Allow when the ${Device.word(act)} asks about debugging.") }
                         else -> problem(act, "It did not work", Ops.explain(e))
                     }
                 }
             }
         }
+    }
+
+    /**
+     * Phones keep the debugging service closed to apps until a computer opens it, and close it again at every restart.
+     * Android's own page about the app can also switch many apps off, so that is offered first.
+     */
+    private fun phoneControl(act: Activity, pkg: String?) {
+        val d = AlertDialog.Builder(act, R.style.DialogTheme).setTitle("Your phone needs one more step")
+            .setMessage((if (pkg != null) "The quick way: open App info and use Android's own Disable or Enable button. Android offers it for most apps that came with the phone.\n\n" else "") +
+                "To do it from here for any app: turn on USB debugging in Developer options, connect the phone to a computer once and run\n\nadb tcpip 5555\n\nThis lasts until the phone restarts.")
+            .setNegativeButton("Close", null)
+        if (pkg != null) d.setPositiveButton("App info") { _, _ -> appInfo(act, pkg) }
+        d.showTv()
     }
 
     // =====================================================================================

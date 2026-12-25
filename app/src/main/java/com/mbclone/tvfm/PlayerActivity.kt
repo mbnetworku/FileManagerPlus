@@ -73,6 +73,7 @@ class PlayerActivity : AppCompatActivity() {
         return super.onKeyDown(code, ev)
     }
 
+    override fun onWindowFocusChanged(has: Boolean) { super.onWindowFocusChanged(has); if (has) Touch.immersive(this) }
     override fun onStop() { super.onStop(); player?.pause() }
     override fun onDestroy() { player?.release(); player = null; super.onDestroy() }
 }

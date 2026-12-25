@@ -95,7 +95,7 @@ class ScrollList(ctx: Context) : RecyclerView(ctx) {
     }
 }
 
-/** A spreadsheet grid drawn directly (fast even with thousands of cells). Arrows move the selected cell. */
+/** A spreadsheet grid drawn directly (fast even with thousands of cells). Arrows move the selected cell; fingers scroll and tap. */
 class SheetView(ctx: Context) : View(ctx) {
     var sheet: SheetData? = null
     var onCell: ((String) -> Unit)? = null
@@ -107,8 +107,39 @@ class SheetView(ctx: Context) : View(ctx) {
     private val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 13 * d }
     private val lp = Paint().apply { color = 0xFFD0D4DA.toInt(); strokeWidth = 1f }
     private val fill = Paint()
+    private val roll = android.widget.OverScroller(ctx)
+    private val finger = android.view.GestureDetector(ctx, object : android.view.GestureDetector.SimpleOnGestureListener() {
+        override fun onDown(e: android.view.MotionEvent): Boolean { roll.forceFinished(true); return true }
+        override fun onSingleTapUp(e: android.view.MotionEvent): Boolean { pick(e.x, e.y); return true }
+        override fun onScroll(a: android.view.MotionEvent?, b: android.view.MotionEvent, dx: Float, dy: Float): Boolean { scroll(sx + dx.toInt(), sy + dy.toInt()); return true }
+        override fun onFling(a: android.view.MotionEvent?, b: android.view.MotionEvent, vx: Float, vy: Float): Boolean {
+            roll.fling(sx, sy, -vx.toInt(), -vy.toInt(), 0, maxX(), 0, maxY()); postInvalidateOnAnimation(); return true
+        }
+    })
 
     init { isFocusable = true; background = ctx.getDrawable(R.drawable.bg_focusable) }
+
+    /** How far the grid can be moved sideways and down. */
+    private fun maxX() = (colX(sheet?.cols ?: 0) - (width - rowHdrW)).coerceAtLeast(0)
+    private fun maxY() = ((sheet?.rows?.size ?: 0) * rowH - (height - headH)).coerceAtLeast(0)
+
+    /** Moves the grid to a place, and stops at its edges. */
+    private fun scroll(x: Int, y: Int) { sx = x.coerceIn(0, maxX()); sy = y.coerceIn(0, maxY()); invalidate() }
+
+    /** Selects the cell at a point of the screen. */
+    private fun pick(x: Float, y: Float) {
+        val s = sheet ?: return
+        if (x < rowHdrW || y < headH || s.rows.isEmpty()) return
+        val r = ((y - headH + sy) / rowH).toInt(); if (r !in s.rows.indices) return
+        val at = x - rowHdrW + sx; val c = (0 until s.cols).firstOrNull { at < colX(it + 1) } ?: return
+        selR = r; selC = c; ensureVisible(); report(); invalidate()
+    }
+
+    @Suppress("ClickableViewAccessibility")
+    override fun onTouchEvent(e: android.view.MotionEvent): Boolean = finger.onTouchEvent(e) || super.onTouchEvent(e)
+
+    /** Lets the grid glide on after a quick swipe. */
+    override fun computeScroll() { if (roll.computeScrollOffset()) { scroll(roll.currX, roll.currY); postInvalidateOnAnimation() } }
 
     fun load(s: SheetData) {
         sheet = s; selR = 0; selC = 0; sx = 0; sy = 0
@@ -195,10 +226,17 @@ class SheetView(ctx: Context) : View(ctx) {
     }
 }
 
-/** One slide: scrolls with UP/DOWN; LEFT/RIGHT go to the previous/next slide. */
+/** One slide: scrolls with UP/DOWN; LEFT/RIGHT, or a swipe to the side, go to the previous/next slide. */
 class SlideScroll(ctx: Context) : ScrollView(ctx) {
     var onStep: ((Int) -> Unit)? = null
     init { isFocusable = true; isFillViewport = true; background = ctx.getDrawable(R.drawable.bg_focusable) }
+    private val finger = android.view.GestureDetector(ctx, object : android.view.GestureDetector.SimpleOnGestureListener() {
+        override fun onFling(a: android.view.MotionEvent?, b: android.view.MotionEvent, vx: Float, vy: Float): Boolean {
+            if (kotlin.math.abs(vx) > 1.5f * kotlin.math.abs(vy)) onStep?.invoke(if (vx < 0) 1 else -1)
+            return false
+        }
+    })
+    override fun dispatchTouchEvent(e: android.view.MotionEvent): Boolean { finger.onTouchEvent(e); return super.dispatchTouchEvent(e) }
     override fun onKeyDown(code: Int, ev: KeyEvent): Boolean {
         when (code) {
             KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_PAGE_DOWN, KeyEvent.KEYCODE_MEDIA_NEXT, KeyEvent.KEYCODE_CHANNEL_UP -> { onStep?.invoke(1); return true }
@@ -220,6 +258,7 @@ class OfficeActivity : AppCompatActivity() {
     private lateinit var page: LinearLayout                 // the glass panel that holds the document
     private val bg = Executors.newSingleThreadExecutor()
     private var docBlocks: List<Block> = emptyList()
+    private val phone by lazy { Ui.compact(this) }
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
@@ -244,7 +283,7 @@ class OfficeActivity : AppCompatActivity() {
                 runOnUiThread {
                     val msg = if (e is OfficeUnsupported) e.message else "Could not read this file: ${e.message ?: e.javaClass.simpleName}"
                     AlertDialog.Builder(this, R.style.DialogTheme).setTitle("Cannot show this file")
-                        .setMessage(msg + "\n\nYou can try opening it with another app on the TV.")
+                        .setMessage(msg + "\n\nYou can try opening it with another app.")
                         .setPositiveButton("Open with another app") { _, _ -> Util.open(this, file); finish() }
                         .setNegativeButton("Close") { _, _ -> finish() }.showTv()
                 }
@@ -267,23 +306,24 @@ class OfficeActivity : AppCompatActivity() {
         docBlocks = blocks
         val list = ScrollList(this).apply {
             layoutManager = LinearLayoutManager(this@OfficeActivity); itemAnimator = null
-            val side = ((resources.displayMetrics.widthPixels - dp(40) - dp(760)) / 2).coerceAtLeast(dp(8))
+            val side = ((resources.displayMetrics.widthPixels - dp(40) - dp(760)) / 2).coerceAtLeast(dp(if (phone) 4 else 8))
+            val edge = dp(if (phone) 16 else 32)
             setPadding(side, dp(8), side, dp(8)); clipToPadding = true
             adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
                 override fun getItemCount() = blocks.size
                 override fun onCreateViewHolder(p: ViewGroup, t: Int): RecyclerView.ViewHolder {
-                    val f = FrameLayout(this@OfficeActivity).apply { setBackgroundColor(Color.WHITE); setPadding(dp(32), 0, dp(32), 0); layoutParams = RecyclerView.LayoutParams(-1, -2) }
+                    val f = FrameLayout(this@OfficeActivity).apply { setBackgroundColor(Color.WHITE); setPadding(edge, 0, edge, 0); layoutParams = RecyclerView.LayoutParams(-1, -2) }
                     return object : RecyclerView.ViewHolder(f) {}
                 }
                 override fun onBindViewHolder(h: RecyclerView.ViewHolder, i: Int) {
                     val f = h.itemView as FrameLayout; f.removeAllViews(); f.addView(BlockRender.view(this@OfficeActivity, blocks[i]))
-                    f.setPadding(dp(32), if (i == 0) dp(24) else 0, dp(32), if (i == blocks.size - 1) dp(24) else 0)
+                    f.setPadding(edge, if (i == 0) dp(24) else 0, edge, if (i == blocks.size - 1) dp(24) else 0)
                 }
             }
         }
         fill(list)
         scr.bar.addView(Ui.button(this, "Save as PDF") { savePdf() }, 0)
-        scr.hint.text = "${blocks.size} blocks   •   UP/DOWN scroll (hold = faster)"
+        scr.hint.text = "${blocks.size} blocks" + byInput("   •   UP/DOWN scroll (hold = faster)", "")
         list.requestFocus()
     }
 
@@ -355,7 +395,7 @@ class OfficeActivity : AppCompatActivity() {
     // ---------- PowerPoint ----------
 
     private fun showSlides(slides: List<SlideData>) {
-        val holder = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.WHITE); setPadding(dp(40), dp(28), dp(40), dp(28)) }
+        val holder = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.WHITE); val x = dp(if (phone) 18 else 40); val y = dp(if (phone) 18 else 28); setPadding(x, y, x, y) }
         val scroll = SlideScroll(this).apply { addView(holder) }
         var idx = 0
         fun show(i: Int) {
@@ -363,8 +403,8 @@ class OfficeActivity : AppCompatActivity() {
             holder.removeAllViews()
             val s = slides[idx]
             if (s.blocks.isEmpty()) holder.addView(TextView(this).apply { text = "(This slide has no text or pictures)"; setTextColor(Color.GRAY); textSize = 16f })
-            for (b in s.blocks) holder.addView(BlockRender.view(this, b, 1.3f))
-            scr.hint.text = "Slide ${idx + 1} of ${slides.size}   •   LEFT/RIGHT change slide, UP/DOWN scroll   •   text and pictures only (not the exact layout)"
+            for (b in s.blocks) holder.addView(BlockRender.view(this, b, if (phone) 1f else 1.3f))
+            scr.hint.text = "Slide ${idx + 1} of ${slides.size}   •   ${byInput("LEFT/RIGHT change slide, UP/DOWN scroll", "Swipe to change slide")}   •   text and pictures only (not the exact layout)"
             scroll.scrollTo(0, 0)
         }
         scroll.onStep = { show(idx + it) }

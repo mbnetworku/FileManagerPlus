@@ -15,6 +15,8 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
+import com.mbclone.tvfm.Device
+import com.mbclone.tvfm.byInput
 import com.mbclone.tvfm.CancelledException
 import com.mbclone.tvfm.Fs
 import com.mbclone.tvfm.ImageViewerActivity
@@ -62,12 +64,12 @@ class RemoteHomeActivity : AppCompatActivity() {
         conns = ConnStore.all(this)
         val rows = ArrayList<Row>()
         rows.add(Row("YOUR CONNECTIONS", header = true))
-        if (conns.isEmpty()) rows.add(Row("No connections yet", "Press \"Add connection\" to link a NAS, FTP, SFTP or WebDAV server.", tag = "none"))
+        if (conns.isEmpty()) rows.add(Row("No connections yet", byInput("Press", "Tap") + " \"Add connection\" to link a NAS, FTP, SFTP or WebDAV server.", tag = "none"))
         conns.forEach { rows.add(Row(it.name, Types.label(it.type) + if (it.host.isNotEmpty()) "  •  ${it.host}" else "", tag = it)) }
         if (found.isNotEmpty() || scanning) rows.add(Row(if (scanning) "FOUND ON YOUR NETWORK (scanning…)" else "FOUND ON YOUR NETWORK", header = true))
         found.forEach { rows.add(Row(it.ip, it.services.joinToString(", "), tag = it)) }
         scr.list.rows = rows
-        scr.hint.text = "OK opens a connection. Hold OK on one to edit or remove it."
+        scr.hint.text = byInput("OK opens a connection. Hold OK on one to edit or remove it.", "Tap a connection to open it. Hold one to edit or remove it.")
     }
 
     private fun rowClick(p: Int) {
@@ -134,7 +136,7 @@ class RemoteHomeActivity : AppCompatActivity() {
         if (scanning) return
         scanning = true; found = emptyList(); render()
         LanScan.scan({ h -> found = (found + h).sortedBy { it.ip.substringAfterLast('.').toIntOrNull() ?: 0 }; render() },
-            { scanning = false; render(); if (found.isEmpty()) Util.toast(this, "No file-sharing devices found. Is the TV on Wi-Fi/LAN?") })
+            { scanning = false; render(); if (found.isEmpty()) Util.toast(this, "No file-sharing devices found. Is this ${Device.word(this)} on Wi-Fi/LAN?") })
     }
 }
 
@@ -248,7 +250,7 @@ class RemoteBrowserActivity : AppCompatActivity() {
 
     private fun toggleSelect() {
         selectMode = !selectMode; if (!selectMode) selected.clear(); render()
-        if (selectMode) Util.toast(this, "Press OK on items to tick them")
+        if (selectMode) Util.toast(this, byInput("Press OK on items to tick them", "Tap items to tick them"))
     }
 
     private fun withTargets(block: (List<REntry>) -> Unit) {
@@ -366,7 +368,7 @@ class RemoteBrowserActivity : AppCompatActivity() {
         if (busy) { Util.toast(this, "Please wait, another transfer is running"); return }
         if (files.isEmpty()) {
             AlertDialog.Builder(this, R.style.DialogTheme).setTitle("Nothing to upload")
-                .setMessage("Go back to the main file list, highlight files, press Copy, then open this connection and press Upload.")
+                .setMessage(byInput("Go back to the main file list, highlight files, press Copy, then open this connection and press Upload.", "Go back to the main file list, choose Copy for your files, then open this connection and tap Upload."))
                 .setPositiveButton("OK", null).showTv(); return
         }
         val dir = stack.last().first

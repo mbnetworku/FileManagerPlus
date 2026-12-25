@@ -17,7 +17,7 @@ class SettingsActivity : AppCompatActivity() {
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         scr = Ui.screen(this, "Settings")
-        scr.hint.text = "MB Files ${packageManager.getPackageInfo(packageName, 0).versionName}"
+        scr.hint.text = "${getString(R.string.app_name)} ${packageManager.getPackageInfo(packageName, 0).versionName}"
         scr.list.onClick = { runs.getOrNull(it)?.invoke() }
         setContentView(scr.root)
         render()
@@ -44,6 +44,8 @@ class SettingsActivity : AppCompatActivity() {
         item("Theme", "Colours of the app", if (Appearance.current(this) == Appearance.DARK) "Dark" else "White glass", R.drawable.ic_theme) { themeDialog() }
         if (!Ui.compact(this)) switch("Details panel", "Preview and action buttons on the right of the file list", "pane", R.drawable.ic_info, true)
         switch("Show hidden files", "Names that start with a dot", "hidden", R.drawable.ic_eye)
+        head("DEVICE")
+        item("Device type", byInput("Made for a remote control", "Made for touch"), if (Device.choice(this) == Device.AUTO) "Automatic: ${Device.word(this)}" else if (Device.isTv(this)) "TV" else "Phone or tablet", R.drawable.ic_device) { deviceDialog() }
         head("APPS")
         item("App control", "Lets the Apps screen disable and enable apps", if (AppTools.approved(this)) "Allowed" else "Not set up", R.drawable.ic_power) { controlDialog() }
         head("GENERAL")
@@ -51,8 +53,20 @@ class SettingsActivity : AppCompatActivity() {
             AppTools.open(this, android.content.Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
         }
         item("Check for updates", "Looks for a newer release on GitHub", "", R.drawable.ic_refresh) { Updater.check(this) }
-        item("How to use", "Remote control buttons", "", R.drawable.ic_help) { help() }
+        item("How to use", byInput("Remote control buttons", "Touch controls"), "", R.drawable.ic_help) { help() }
         scr.list.rows = rows
+    }
+
+    /** Lets the user say what this device is, for when it was not recognised correctly. */
+    private fun deviceDialog() {
+        val found = if (Device.looksLikeTv(this)) "TV" else "phone or tablet"
+        val values = arrayOf(Device.AUTO, Device.TV, Device.TOUCH)
+        AlertDialog.Builder(this, R.style.DialogTheme).setTitle("This device is a")
+            .setSingleChoiceItems(arrayOf("Automatic (found: $found)", "TV with a remote control", "Phone or tablet with touch"), values.indexOf(Device.choice(this))) { d, i ->
+                val before = Device.isTv(this)
+                d.dismiss(); Device.choose(this, values[i])
+                if (Device.isTv(this) != before) recreate() else render()     // the other screens follow when they are shown again
+            }.showTv()
     }
 
     /** Lets the user pick the standard look or a dark one. */
@@ -68,15 +82,18 @@ class SettingsActivity : AppCompatActivity() {
     private fun controlDialog() {
         if (!AppTools.approved(this)) { AppTools.control(this, "echo ready", "Setting up") { Util.toast(this, "App control is ready"); render() }; return }
         AlertDialog.Builder(this, R.style.DialogTheme).setTitle("App control is allowed")
-            .setMessage("MB Files can disable and enable apps on this device.\n\nIf you remove this, MB Files forgets its key and Android asks again next time.")
+            .setMessage("File Manager Plus can disable and enable apps on this device.\n\nIf you remove this, it forgets its key and Android asks again next time.")
             .setPositiveButton("Keep", null)
             .setNegativeButton("Remove") { _, _ -> Adb.forget(this); AppTools.setApproved(this, false); render() }.showTv()
     }
 
-    /** Explains the remote control. */
+    /** Explains the remote control, or the touch controls on a phone. */
     private fun help() {
         AlertDialog.Builder(this, R.style.DialogTheme).setTitle("How to use")
-            .setMessage("OK opens a file or folder.\nRIGHT goes to the buttons for the file under the cursor: copy, move, rename, delete and more.\n" +
+            .setMessage(if (Ui.compact(this)) "Tap a file or folder to open it.\nThe three dots next to it, or holding it, show everything you can do with it.\n" +
+                "The menu at the top left has your drives, library and tools.\nBack goes up one folder.\n\n" +
+                "To copy: choose Copy, open the other folder, then tap Paste here.\nFor several files: tap the tick box at the top, then the files.\n\n" +
+                "Photos and PDF pages: pinch or double tap to zoom, swipe for the next one, tap for the buttons." else "OK opens a file or folder.\nRIGHT goes to the buttons for the file under the cursor: copy, move, rename, delete and more.\n" +
                 "LEFT goes to your drives, library and tools.\nBACK goes up one folder.\nHolding OK, or MENU, also shows a file's actions.\n\n" +
                 "To copy: choose Copy, open the other folder, then choose Paste here.\nFor several files: choose Select, then press OK on each one.")
             .setPositiveButton("OK", null).showTv()

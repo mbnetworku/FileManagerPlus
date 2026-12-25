@@ -22,7 +22,7 @@ import java.security.spec.RSAKeyGenParameterSpec
 class AdbOff : IOException("Debugging is switched off on this device")
 
 /** The user has not approved this app in Android's "Allow debugging?" question. */
-class AdbRefused : IOException("Debugging was not allowed for MB Files")
+class AdbRefused : IOException("Debugging was not allowed for File Manager Plus")
 
 /**
  * A very small client for the debugging service (adbd) of the device this app runs on.

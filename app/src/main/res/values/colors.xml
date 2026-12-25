@@ -21,4 +21,5 @@
     <color name="warn">#FF8F5300</color>
     <!-- Dialogs. Android 12 and newer blur the screen behind them, so there they can be thinner glass (values-v31). -->
     <color name="dialog">#FAF8FAFC</color>
+    <color name="icon_back">#FFF4F7FA</color>        <!-- behind the folder in the app icon -->
 </resources>

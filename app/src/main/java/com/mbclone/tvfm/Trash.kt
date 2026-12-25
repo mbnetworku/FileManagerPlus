@@ -76,7 +76,7 @@ class TrashActivity : AppCompatActivity() {
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         scr = Ui.screen(this, "Trash")
-        scr.hint.text = "Deleted items wait here until you restore them or empty the trash. Press OK on an item."
+        scr.hint.text = "Deleted items wait here until you restore them or empty the trash."
         scr.bar.addView(Ui.button(this, "Restore all") { restoreAll() })
         scr.bar.addView(Ui.button(this, "Empty trash") { emptyAll() })
         scr.bar.addView(Ui.button(this, "Close") { finish() })
@@ -94,7 +94,7 @@ class TrashActivity : AppCompatActivity() {
                     Row(File(it.original).name, "from " + (File(it.original).parent ?: ""),
                         Util.date(it.deletedAt) + if (it.stored.isFile) "\n" + Util.size(it.stored.length()) else "")
                 }
-                scr.hint.text = if (l.isEmpty()) "The trash is empty." else "${l.size} item(s). Press OK on an item to restore or delete it."
+                scr.hint.text = if (l.isEmpty()) "The trash is empty." else "${l.size} item(s). ${byInput("Press OK on", "Tap")} an item to restore or delete it."
                 if (l.isNotEmpty()) scr.list.focusAt(scr.list.cursor)
             }
         }

@@ -9,6 +9,7 @@ class MbFilesApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Appearance.apply(this)
+        Device.follow(this)
     }
 }
 

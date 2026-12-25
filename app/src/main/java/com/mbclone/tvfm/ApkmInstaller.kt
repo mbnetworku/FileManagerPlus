@@ -36,7 +36,7 @@ object ApkmInstaller {
     /** Checks the permission to install, then copies the parts into one Android install session. */
     fun install(ctx: Context, file: File) {
         if (Build.VERSION.SDK_INT >= 26 && !ctx.packageManager.canRequestPackageInstalls()) {
-            Util.toast(ctx, "Allow MB Files to install apps, then open this file again")
+            Util.toast(ctx, "Allow File Manager Plus to install apps, then open this file again")
             try {
                 ctx.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                     Uri.parse("package:${ctx.packageName}")))

@@ -1,4 +1,6 @@
-# MB Files project memory
+# File Manager Plus project memory
+
+The app was called MB File Manager TV and MB Files until 4.1.0; older notes below use those names.
 
 Updated December 15, 2026. The workspace is D:\Android\re2\MBFileManagerTV. The Kotlin namespace is com.mbclone.tvfm and the installed package is com.mbclone.tvfilemanager. The application serves TV remotes and phone touch input.
 
@@ -73,3 +75,17 @@ Checked with 4.0.3 code on the TV: PDF, Word and Excel viewers, a mouse click fo
 Still not checked by hand: network servers, the photo and video editors, the PowerPoint viewer, moving or deleting several ticked files, the phone layout, and answering "Cancel" to the debugging question.
 
 The TV is shared: check which app is in front before sending keys, and wait while somebody uses it.
+
+## Update (December 25, 2026): version 4.1.0, File Manager Plus
+
+The owner renamed the app to **File Manager Plus**, chose the glass folder icon, and asked for every function on phones too, with automatic detection of TV or phone and a manual choice in Settings. The package ID, signing key, repository name and release asset names did not change, so it installs as an update. Another app called "File Manager +" exists on Google Play; the icons differ, but the names are easy to confuse.
+
+New files: `Device.kt` (detection and the setting), `Touch.kt` (zoom and swipe, button bar, wrapping buttons, fact card), `PhoneTest.kt` in `app/src/debug`. Rules for both kinds of device are in `GPT.md`.
+
+Found by the new phone test and fixed: the PowerPoint viewer answered "The presentation has no slides" for every .pptx, also on the TV, because it read the slide's plain `id` instead of `r:id`. The editors' last buttons (Undo, Save, Close) were off the side of a phone screen; they now wrap onto several rows. White markers on the light trim bar could not be seen.
+
+A phone does not let an app reach its own debugging service unless a computer ran `adb tcpip 5555` since the last restart. The Apps screen explains that and offers Android's App info page instead.
+
+Checked: the self-test on the TV (41 checks, all passed) and all five parts of `PhoneTest` (all passed): list, tiles, actions, select, copy and paste, turning, Settings and the device choice, Apps, Trash, Network, Duplicates, text editor, photo and PDF gestures, spreadsheet, slides, Word, photo editor with crop, adjust, filter preview, draw and save, player, and video trimming. With the remote on the TV: the main screen with the new name, photo zoom and movement, and PowerPoint slides. With the remote on it, the trim bar was dark on blue; that is fixed in the code.
+
+Still open: a real phone or tablet, network servers, disabling an app on a phone, adding text in the photo editor by touch, and trimming a video with the remote after the colour fix.

@@ -1,0 +1,11 @@
+<!-- The folder alone. Launchers cut the icon to their own shape, so it stays inside the middle two thirds. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="0.5" android:scaleY="0.5" android:translateX="14" android:translateY="12">
+        <path android:fillColor="#FF0A62D6" android:pathData="M32,54q0,-12 12,-12h24q5,0 9,4l7,8h32q12,0 12,12v44q0,12 -12,12h-72q-12,0 -12,-12z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M53,54h54q7,0 7,7v36q0,7 -7,7h-54q-7,0 -7,-7v-36q0,-7 7,-7z" />
+        <path android:strokeColor="#FF8DBBF3" android:strokeWidth="4" android:strokeLineCap="round" android:pathData="M56,64h34M56,72h46" />
+        <path android:fillColor="#EBD6E7FD" android:strokeColor="#FFFFFFFF" android:strokeWidth="3" android:pathData="M39,78h82q15,0 15,15v20q0,15 -15,15h-82q-15,0 -15,-15v-20q0,-15 15,-15z" />
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="4" android:strokeLineCap="round" android:pathData="M40,88h52" />
+    </group>
+</vector>

@@ -88,7 +88,7 @@ object Updater {
     private fun download(a: Activity, rel: Release) {
         // Android 8+ must allow this app to install packages first.
         if (Build.VERSION.SDK_INT >= 26 && !a.packageManager.canRequestPackageInstalls()) {
-            Util.toast(a, "Allow MB Files to install apps, then run Check for updates again")
+            Util.toast(a, "Allow File Manager Plus to install apps, then run Check for updates again")
             try { a.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${a.packageName}"))) } catch (_: Throwable) { }
             return
         }
@@ -98,7 +98,7 @@ object Updater {
         bg.execute {
             try {
                 val dir = File(a.cacheDir, "updates").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
-                val out = File(dir, "MBFileManagerTV-${rel.tag.removePrefix("v")}.apk")
+                val out = File(dir, "FileManagerPlus-${rel.tag.removePrefix("v")}.apk")
                 val sha = MessageDigest.getInstance("SHA-256")
                 Http.run(Request.Builder().url(rel.apkUrl).build()).use { r ->
                     val total = r.body!!.contentLength()

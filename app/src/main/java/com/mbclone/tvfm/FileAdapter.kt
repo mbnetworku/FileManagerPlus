@@ -100,7 +100,7 @@ class FileAdapter(
     private fun dp(v: Int) = Ui.dp(ctx, v)
 
     class VH(val root: ViewGroup, val icon: ImageView, val label: TextView, val mark: ImageView, val thumb: ImageView,
-             val name: TextView, val sub: TextView, val size: TextView, val date: TextView, val check: ImageView) : RecyclerView.ViewHolder(root)
+             val name: TextView, val sub: TextView, val size: TextView, val date: TextView, val check: ImageView, val more: ImageView?) : RecyclerView.ViewHolder(root)
 
     init { setHasStableIds(true) }
     override fun getItemId(position: Int) = Ui.idOf(items[position].file.path)       // the cursor stays on its file when the list is refreshed
@@ -136,6 +136,7 @@ class FileAdapter(
         box.addView(thumb, FrameLayout.LayoutParams(if (isGrid) -1 else dp(side), if (isGrid) -1 else dp(side), Gravity.CENTER))
 
         val root = LinearLayout(ctx).apply { isFocusable = true; isClickable = true }
+        var more: ImageView? = null
         if (isGrid) {
             root.orientation = LinearLayout.VERTICAL
             root.setPadding(dp(8), dp(8), dp(8), dp(7)); root.background = ContextCompat.getDrawable(ctx, R.drawable.bg_tile)
@@ -155,9 +156,14 @@ class FileAdapter(
                 root.addView(size, LinearLayout.LayoutParams(dp(68), -2).apply { leftMargin = dp(8) })
                 root.addView(date, LinearLayout.LayoutParams(dp(100), -2).apply { leftMargin = dp(6) })
             }
+            else more = ImageView(ctx).apply {
+                setImageResource(R.drawable.ic_more); imageTintList = ctx.tints(R.color.on_row_accent); contentDescription = "Actions"
+                setPadding(dp(11), dp(11), dp(11), dp(11)); background = ContextCompat.getDrawable(ctx, R.drawable.bg_icon); isFocusable = true; isClickable = true
+                root.setPadding(dp(10), dp(5), dp(2), dp(5)); root.addView(this, LinearLayout.LayoutParams(dp(44), dp(44)))
+            }
             Glass.lift(root, 1.012f)
         }
-        return VH(root, icon, tag, mark, thumb, name, sub, size, date, check)
+        return VH(root, icon, tag, mark, thumb, name, sub, size, date, check, more)
     }
 
     /** A small mark on the well-known folders, so Downloads or Music can be found at a glance. */
@@ -209,6 +215,7 @@ class FileAdapter(
 
         h.root.setOnClickListener { onClick(e) }
         h.root.setOnLongClickListener { onLong(e); true }
+        h.more?.setOnClickListener { onLong(e) }
         h.root.setOnKeyListener { _, code, ev -> ev.action == KeyEvent.ACTION_DOWN && leave(code, h.adapterPosition) }
         h.root.setOnFocusChangeListener { v, has ->
             if (has) { held?.isActivated = false; held = null; if (h.adapterPosition >= 0) onFocused(h.adapterPosition) }

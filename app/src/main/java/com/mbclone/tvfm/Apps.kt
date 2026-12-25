@@ -107,19 +107,23 @@ class AppsActivity : AppCompatActivity() {
         if (focus != null) scr.list.scrollToPosition(focus)
     }
 
-    /** Fills the panel on the right with facts and actions for one app. */
-    private fun details(a: App) {
-        val p = pane ?: return
+    /** Version, size, package name and dates of one app. */
+    private fun facts(a: App): List<String> {
         val parts = AppTools.apks(a.info.applicationInfo).size
         fun date(t: Long) = DateUtils.formatDateTime(this, t, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH or DateUtils.FORMAT_SHOW_YEAR)
-        p.icon(icons[a.pkg] ?: getDrawable(R.drawable.ic_apps), if (a.pkg in icons) null else tint(R.color.accent))
-        p.text(a.label, listOf(
+        return listOf(
             "Version ${a.info.versionName ?: "?"}   ·   ${Util.size(a.size)}",
             a.pkg,
             (if (a.system) "System app" else "Installed ${date(a.info.firstInstallTime)}") + if (a.on) "" else "   ·   Disabled",
             "Updated ${date(a.info.lastUpdateTime)}".takeIf { a.info.lastUpdateTime > a.info.firstInstallTime + 60_000 } ?: "",
-            if (parts > 1) "Split app: $parts parts, saved as one .apks file" else ""))
-        p.actions(actions(a))
+            if (parts > 1) "Split app: $parts parts, saved as one .apks file" else "")
+    }
+
+    /** Fills the panel on the right with facts and actions for one app. */
+    private fun details(a: App) {
+        val p = pane ?: return
+        p.icon(icons[a.pkg] ?: getDrawable(R.drawable.ic_apps), if (a.pkg in icons) null else tint(R.color.accent))
+        p.text(a.label, facts(a)); p.actions(actions(a))
     }
 
     /** Everything that can be done with one app; used by the panel and by the pop-up menu. */
@@ -139,7 +143,10 @@ class AppsActivity : AppCompatActivity() {
     private fun setEnabled(a: App, on: Boolean) = AppTools.setEnabledWithUi(this, a.info, a.label, on) { load() }
 
     /** Pop-up version of the actions, for phones and for holding OK. */
-    private fun menu(a: App) { Ui.menu(this, a.label, actions(a)) }
+    private fun menu(a: App) {
+        val card = if (pane != null) null else FactCard(this).apply { icon(icons[a.pkg] ?: getDrawable(R.drawable.ic_apps), if (a.pkg in icons) null else tint(R.color.accent)); text(facts(a)) }
+        Ui.menu(this, a.label, actions(a), card)
+    }
 
     /** Asks how to order the list. */
     private fun sortDialog() {

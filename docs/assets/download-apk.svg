@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="280" height="64" viewBox="0 0 280 64" role="img" aria-labelledby="title desc">
   <title id="title">Download Android APK</title>
-  <desc id="desc">Download the latest MB Files installer from GitHub Releases.</desc>
+  <desc id="desc">Download the latest File Manager Plus installer from GitHub Releases.</desc>
   <!-- A local button keeps the download link independent of an external badge service. -->
   <defs>
     <linearGradient id="surface" x1="0" y1="0" x2="1" y2="1">

@@ -1,10 +1,10 @@
 <div align="center">
 
-# MB Files
+# File Manager Plus
 
-### Your files. Your TV. One place.
+### Your files. On your TV and your phone.
 
-A file manager for **Android TV and Android phones**, with remote navigation and a white frosted-glass design.
+One app for **Android TV, phones and tablets**. It recognises the device and shows a remote-control or a touch layout, in a white frosted-glass design. (Formerly MB File Manager TV.)
 
 <a href="https://github.com/mbnetworku/MBFileManagerTV/releases/latest/download/MBFileManagerTV.apk">
   <img src="docs/assets/download-apk.svg" alt="Download the latest Android APK" width="280" height="64">
@@ -30,7 +30,7 @@ Browse internal storage, USB drives, and supported SD cards. A details panel pre
 | ZIP creation and archive extraction | APK, APKM, APKS, and XAPK installation | Optional phone keyboard over your local network |
 | Extract an installed app as an APK | Disable or enable apps, with your approval | |
 
-**Next version, 4.0 (in this source code, not yet a download):** a new white frosted-glass design, a details panel with previews, a new Apps screen that can extract, disable, and enable apps, a Settings screen, and a new photo viewer with zoom, turn, and slideshow.
+**Next version, 4.1 (in this source code, not yet a download):** the new name and icon, a white frosted-glass design, a details panel with previews, a new Apps screen that can extract, disable, and enable apps, a Settings screen, a new photo viewer with zoom, turn, and slideshow, and a complete touch layout for phones and tablets.
 
 **In 3.4.0:** check for updates inside the app, and extract installed apps from the Apps screen.
 
@@ -41,7 +41,7 @@ Browse internal storage, USB drives, and supported SD cards. A details panel pre
 1. **[Download MBFileManagerTV.apk](https://github.com/mbnetworku/MBFileManagerTV/releases/latest/download/MBFileManagerTV.apk).** This is the app installer; GitHub's “Source code” ZIP is for developers.
 2. Transfer the APK to your TV's **Download** folder or a USB drive. On a phone, open it from Downloads.
 3. Open the APK in your existing file manager. If Android asks, allow that file manager to install apps, then choose **Install** or **Update**.
-4. Open **MB File Manager TV** from your apps. Grant storage access when prompted so it can show and manage your files.
+4. Open **File Manager Plus** from your apps (version 3.4.0 is still called **MB File Manager TV**). Grant storage access when prompted so it can show and manage your files.
 
 Install updates over the existing app using the same signing key. If Android rejects an update, check the error before uninstalling: uninstalling removes app settings and saved connections. Device-managed installation restrictions must be handled through the device's supported settings or administrator.
 
@@ -85,9 +85,24 @@ On a phone, tap to open and hold an item for its actions.
 
 Local moves remove a source only after its copy succeeds. Local replacements stage the new file before replacing the old one, so they need extra free space. Keep backups of important files; **Delete forever** and **Empty Trash** cannot be undone by the app.
 
+### Use it on a phone or tablet
+
+| Touch | What it does |
+| --- | --- |
+| Tap | Open a file or folder |
+| Three dots, or hold a file | Preview, facts, and every action for that file |
+| Menu button at the top left | Drives, folders, library, and tools |
+| Tick box at the top | Select several files, then use the buttons at the bottom |
+| Swipe, pinch, or double tap | Next page or picture, and zoom, in the photo and PDF viewers |
+| Drag | Crop, draw, and place text in the photo editor; choose the part to keep in the video editor; scroll a spreadsheet |
+
+### TV or phone layout
+
+The app finds out by itself whether it runs on a TV. If it gets that wrong, for example on a TV box that calls itself a tablet, open **Settings → Device type** and choose **TV with a remote control** or **Phone or tablet with touch**. The change takes effect at once.
+
 ### Choose your appearance
 
-Open **Settings → Theme** in the side panel (version 4.0):
+Open **Settings → Theme** in the side panel (version 4.1):
 
 | Setting | Result |
 | --- | --- |
@@ -98,15 +113,16 @@ The app always starts with White glass and does not follow the device's dark set
 
 ### Extract, disable, or enable an app
 
-Open **Apps** in the side panel and choose an app (version 4.0):
+Open **Apps** in the side panel and choose an app (version 4.1):
 
 - **Extract** saves a copy of the installed app. A normal app becomes one `.apk`; an app made of several parts becomes one `.apks` file. Choose internal storage (`Download/Extracted Apps`) or a USB drive. Only share apps you are allowed to share.
-- **Disable** stops an app and hides it without removing its data. **Enable** brings it back. Android does not let a normal app do this, so MB Files uses the device's own debugging service: turn on USB or network debugging in Developer options, then choose **Allow** when Android asks. [What this permission means](SECURITY.md).
+- **Disable** stops an app and hides it without removing its data. **Enable** brings it back. Android does not let a normal app do this, so File Manager Plus uses the device's own debugging service: turn on USB or network debugging in Developer options, then choose **Allow** when Android asks. [What this permission means](SECURITY.md).
+- On a **phone**, that service is closed to apps until a computer opens it once with `adb tcpip 5555`, and it closes again when the phone restarts. Without a computer, the app opens Android's own App info page, where many built-in apps can be disabled.
 - The home screen, keyboard, Settings, and core system apps are protected and cannot be disabled here.
 
 ### Install an APKM, APKS, or XAPK
 
-Open the file, or choose **Install** from its actions. MB Files sends the base and split APKs to Android as one installation session. Review Android's confirmation to finish.
+Open the file, or choose **Install** from its actions. File Manager Plus sends the base and split APKs to Android as one installation session. Review Android's confirmation to finish.
 
 This supports **ZIP-based files**. Older encrypted APKM formats are not supported. Android checks package signatures and device compatibility; installing a bundle does not make a phone-only app suitable for a TV remote.
 
@@ -137,11 +153,13 @@ Read the [security policy](SECURITY.md) for download verification, current limit
 
 ## Release and test status
 
-**3.4.0 is the current download.** Version **4.0** is in this source code and builds as a signed release; it is not published yet.
+**3.4.0 is the current download.** Version **4.1** is in this source code and builds as a signed release; it is not published yet.
 
-Checks for 4.0 on one Android 12 TV, with disposable files and remote keys: opening folders, copy and paste, rename, new folder, make and unpack ZIP, Trash and restore, search, sort, list and grid view, selecting several files, favorites, photo, PDF, Word and Excel viewers, video preview, sound playback, extracting single-file and split apps, and disabling and enabling an app. The built-in self-test also passes on internal and USB storage.
+Checks on one Android 12 TV, with disposable files and remote keys: opening folders, copy and paste, rename, new folder, make and unpack ZIP, Trash and restore, search, sort, list and grid view, selecting several files, favorites, photo, PDF, Word and Excel viewers, video preview, sound playback, extracting single-file and split apps, and disabling and enabling an app. The built-in self-test also passes on internal and USB storage.
 
-Still without a hands-on check: network servers, the photo and video editors, the PowerPoint viewer, phone layouts, and interrupted file replacement. See [AI_MEMORY.md](AI_MEMORY.md) for dated evidence and remaining checks.
+The touch layout of 4.1 was checked by an automatic test on a phone-sized display in memory: browsing, actions, selecting, copy and paste, tiles, turning the phone, Settings and the device choice, Apps, photo and PDF gestures, spreadsheet, slides, Word, the photo editor, and video trimming. **It has not been used on a real phone yet.**
+
+Still without a hands-on check: a real phone or tablet, network servers, disabling an app on a phone, and interrupted file replacement. See [AI_MEMORY.md](AI_MEMORY.md) for dated evidence and remaining checks.
 
 ## Build from source
 
