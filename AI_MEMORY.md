@@ -2,15 +2,15 @@
 
 The app was called MB File Manager TV and MB Files until 4.1.0; older notes below use those names.
 
-Updated December 15, 2026. The workspace is D:\Android\re2\MBFileManagerTV. The Kotlin namespace is com.mbclone.tvfm and the installed package is com.mbclone.tvfilemanager. The application serves TV remotes and phone touch input.
+Updated December 15, 2026. The workspace is the project folder. The Kotlin namespace is com.mbclone.tvfm and the installed package is com.mbclone.tvfilemanager. The application serves TV remotes and phone touch input.
 
 ## Build and device
 
 Run build.cmd assembleRelease from the project root. Check build.log for exit=0 and confirm the APK version in app/build/outputs/apk/release/output-metadata.json. Versioned artifacts live in the sibling builds folder. Signing credentials are local and excluded from git.
 
-On December 15 the JAWWY-TV-2.0 reported version 3.1.2 (code 28) after an on-device update. Its address changed from 192.168.3.6 to 192.168.3.19. Use adb mdns services to rediscover it. The normal update route on this TV is to open the APK in Downloads and use Android's package installer. The 3.1.2 update completed and the app opened; an earlier 3.1.0 installer attempt briefly resurfaced showing Installing.
+On December 15 the TV reported version 3.1.2 (code 28) after an on-device update. Its network address changed during testing, so use adb mdns services to rediscover it. The normal update route on this TV is to open the APK in Downloads and use Android's package installer. The 3.1.2 update completed and the app opened; an earlier 3.1.0 installer attempt briefly resurfaced showing Installing.
 
-Version 3.1.0 release built successfully. The signed APK is D:\Android\re2\builds\MBFileManagerTV-3.1.0.apk. The TV screenshot is D:\Android\re2\mbfm-ref\mbglass-tv-3.1.0.png. It shows the translucent side panel, toolbar, chips and file cards at 1920x1080. This verifies rendering only; no phone screenshot exists yet.
+Version 3.1.0 release built successfully. The signed APK is in the sibling builds folder. A TV screenshot is kept outside the repository. It shows the translucent side panel, toolbar, chips and file cards at 1920x1080. This verifies rendering only; no phone screenshot exists yet.
 
 ## Copy engine
 
@@ -28,7 +28,7 @@ The 3.x browser redesign lives in MainActivity.kt, FileAdapter.kt, Tree.kt and t
 
 ## Function test status (December 15, 2026)
 
-Version 3.1.2 (code 28) is installed on the JAWWY TV. Signed release build succeeded using the workspace Gradle cache and in-process Kotlin compiler. The long file-action menu uses two columns and shorter labels on TV; screenshot: `D:\Android\re2\mbfm-ref\mbfm-menu-tv-3.1.2.png`. UI bounds showed ten actions in five rows, from y=405 to y=781 on a 1920x1080 screen. D-pad DOWN moved focus to Properties and LEFT moved it to Create ZIP; the dialog was then closed without acting on a file. This confirms layout and navigation, not the underlying file actions. `GPT.md` contains repository-facing build and test notes.
+Version 3.1.2 (code 28) is installed on the TV. Signed release build succeeded using the workspace Gradle cache and in-process Kotlin compiler. The long file-action menu uses two columns and shorter labels on TV; screenshot kept outside the repository. UI bounds showed ten actions in five rows, from y=405 to y=781 on a 1920x1080 screen. D-pad DOWN moved focus to Properties and LEFT moved it to Create ZIP; the dialog was then closed without acting on a file. This confirms layout and navigation, not the underlying file actions. `GPT.md` contains repository-facing build and test notes.
 
 Confirmed in earlier 2.x TV runs: ordinary USB copy with matching checksums (small text and 60 MB file), Keep both, multi-selection, Move to Trash, library counts/views. These do not prove the 3.x replacement fix or all features.
 
@@ -40,7 +40,7 @@ Still needs hands-on checks on 3.1.0: copy, move, replace, cancel, Keep both, Sk
 
 Version 3.3.8 (versionCode 40) built successfully as a signed release. The file type text on file icons is smaller (7sp for larger icon tiles, 5sp for compact tiles), with font padding removed. The white TV layout, compact navigation and menu styling from the 3.3.x redesign are included. APK: `app/build/outputs/apk/release/app-release.apk`; it was copied to `/sdcard/Download/MBFileManagerTV-3.3.8.apk`.
 
-Installed the APK on JAWWY_TV_2_0 through MB Files and the system installer. `dumpsys package` reported versionName 3.3.8 / versionCode 40. The app launched back into its Download folder at 1920x1080. Screenshot: `app/build/qa-tv-338-live.png`. This verifies the release build, TV installation, launch, and main-screen rendering; it does not verify all file operations or viewers. The project remote is the private repository `https://github.com/mbnetworku/MBFileManagerTV`.
+Installed the APK on the TV through MB Files and the system installer. `dumpsys package` reported versionName 3.3.8 / versionCode 40. The app launched back into its Download folder at 1920x1080. Screenshot: `app/build/qa-tv-338-live.png`. This verifies the release build, TV installation, launch, and main-screen rendering; it does not verify all file operations or viewers. The project repository is public; it is now `https://github.com/mbnetworku/FileManagerPlus` (earlier name `MBFileManagerTV`).
 
 Disposable TV checks: PDF and TXT type tags rendered at the reduced size. Copied `copy-check.txt` from a temporary Source folder into Destination; source and destination MD5 were both `7223b19dfb84b42a0cff7ecb68403cb1`. Pressing the remote Back key in Source returned to its immediate parent. The uniquely named QA folder was removed afterward. No personal files were used.
 
@@ -62,7 +62,7 @@ GitHub private vulnerability reporting was enabled and read back as enabled. SEC
 
 The app was redesigned as white frosted glass on a soft silver background with one blue highlight, plus an optional Dark theme. The owner does not want purple or violet anywhere in the app. The look is described in `GPT.md`; the drawing code is `Glass.kt`. New screens: a details panel beside the file list, Apps (extract, disable, enable), Settings, and a duplicate finder with a safe starting button.
 
-Versions built today as signed releases with the same certificate as 3.3.8 (SHA-256 `e10b8920...bca81`): 4.0.0 (43) to 4.0.3 (46). **4.0.3 is the installed version** (APK SHA-256 `e9f70fe1b37bcef23a9f86e587173a1f07f9adf8258065b4c511860a4a33642e`). All four were installed on JAWWY_TV_2_0 (Android 12) through MB Files and Android's package installer, as updates over 3.3.8. APKs are in the sibling `builds` folder. The code is on the branch `version-4.0.3`. No 4.0 release has been published; the public download is 3.4.0 (published December 17, 2026).
+Versions built today as signed releases with the same certificate as 3.3.8 (SHA-256 `e10b8920...bca81`): 4.0.0 (43) to 4.0.3 (46). **4.0.3 is the installed version** (APK SHA-256 `e9f70fe1b37bcef23a9f86e587173a1f07f9adf8258065b4c511860a4a33642e`). All four were installed on the TV (Android 12) through MB Files and Android's package installer, as updates over 3.3.8. APKs are in the sibling `builds` folder. The code is on the branch `version-4.0.3`. No 4.0 release has been published; the public download is 3.4.0 (published December 17, 2026).
 
 Checked on the TV with disposable files and remote keys: folders, copy and paste, rename (keeps the ending), new folder, make and unpack ZIP, Trash and restore, search, sort, list and grid, photo viewer with zoom and turned photos, video preview, sound playback, and BACK out of every tool screen. AirPlay TV was extracted as one `.apk`, identical to the installed file; Monet (a split app) was extracted as `.apks`, and opening that file reached Android's update question, which was cancelled. The self-test (`app/src/debug`) passed on internal storage and USB, including reading small Word, Excel, CSV and PDF samples. Scrolling: median frame 10-11 ms, about 6 % late frames, 75 MB of memory.
 

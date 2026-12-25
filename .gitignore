@@ -4,6 +4,8 @@ app/build/
 .gradle/
 local.properties
 build.log
+# Your own build paths (JAVA_HOME, Gradle): kept on this machine only
+build.local.cmd
 *.apk
 # Signing key and its passwords: never publish these
 keystore.properties

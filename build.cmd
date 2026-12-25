@@ -1,7 +1,8 @@
 @echo off
 rem Builds the app. Usage: build.cmd assembleDebug   or   build.cmd assembleRelease
-set JAVA_HOME=D:\Android\re2\tools\jdk-17
-set GRADLE_USER_HOME=D:\Android\re2\.gradle-mbfm
-cd /d D:\Android\re2\MBFileManagerTV
-call D:\Android\re2\tools\gradle-8.7\bin\gradle.bat %1 -q > build.log 2>&1
+rem Your own paths (JAVA_HOME, GRADLE_USER_HOME, GRADLE) go in build.local.cmd, which git ignores.
+if exist "%~dp0build.local.cmd" call "%~dp0build.local.cmd"
+if not defined GRADLE set GRADLE=gradle
+cd /d "%~dp0"
+call "%GRADLE%" %1 -q > build.log 2>&1
 echo exit=%ERRORLEVEL% >> build.log
