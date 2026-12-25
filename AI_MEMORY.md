@@ -54,7 +54,7 @@ The signed APK is in `/sdcard/Download/MBFileManagerTV-3.3.9.apk` on the TV. A r
 
 The repository was confirmed public through GitHub; older entries describing it as private are historical. Redesigned README.md with a direct APK button, installation steps, TV controls, appearance/APKM guidance, feature limits, permissions, and version-specific test status. SECURITY.md documents private reporting and existing network/credential limitations; these documentation changes do not fix app code. GPT.md and docs/RELEASING.md explain how to keep release asset names and validation accurate.
 
-Published release v3.3.9 from source commit `9e82b7582577ec0cd1e925c2a32c0d49b0bc696b`, with `MBFileManagerTV.apk` (7,406,173 bytes) and `SHA256SUMS.txt`. The APK's v1/v2 signatures, package ID, version 3.3.9/code 41, and ARM64/ARMv7 libraries were verified. An anonymous download through the README's latest-release URL matched the signed local APK and published SHA-256. No APK rebuild or additional device test was performed for this documentation update.
+Published release v3.3.9 from source commit `2477dbd03d50267822203851658ca593cd48f0cc`, with `MBFileManagerTV.apk` (7,406,173 bytes) and `SHA256SUMS.txt`. The APK's v1/v2 signatures, package ID, version 3.3.9/code 41, and ARM64/ARMv7 libraries were verified. An anonymous download through the README's latest-release URL matched the signed local APK and published SHA-256. No APK rebuild or additional device test was performed for this documentation update.
 
 GitHub private vulnerability reporting was enabled and read back as enabled. SECURITY.md notes current SFTP host-key verification, FTPS identity-checking, cleartext transport, and reversible credential-storage fallback limitations. These remain pending implementation review; do not describe the app as security-audited or all functions as tested.
 
@@ -90,7 +90,7 @@ Checked: the self-test on the TV (41 checks, all passed) and all five parts of `
 
 Installed on the TV on December 25, 2026 at 15:06, as an update from 4.0.3 through the file manager and the Android installer: 4.1.0 (47), opened without a crash. The debug app and all test files were removed from the TV afterwards.
 
-Published on December 25, 2026 as GitHub release `v4.1.0` (latest), tag on commit 7fdd91c of the branch `version-4.0.3`; the app code is the same as in 47cf1a2, which the APK was built from. APK SHA-256 `68ee5b527b1921403edb744807b3bb1f7a54a9fe46f4242fc3a2db18fb870df7`. The public download was fetched without signing in and is identical to the tested file. The update from 3.4.0 through Check for updates was not tried on a device. On the same day `version-4.0.3` was merged into `main`.
+Published on December 25, 2026 as GitHub release `v4.1.0` (latest), tag on commit ff184e3 of the branch `version-4.0.3`; the app code is the same as in 0425080, which the APK was built from. APK SHA-256 `68ee5b527b1921403edb744807b3bb1f7a54a9fe46f4242fc3a2db18fb870df7`. The public download was fetched without signing in and is identical to the tested file. The update from 3.4.0 through Check for updates was not tried on a device. On the same day `version-4.0.3` was merged into `main`.
 
 In the video editor, DOWN from the trim bar lands on Set END here; Set START here is one step LEFT.
 
