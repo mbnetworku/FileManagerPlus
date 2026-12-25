@@ -90,6 +90,8 @@ Checked: the self-test on the TV (41 checks, all passed) and all five parts of `
 
 Installed on the TV on December 25, 2026 at 15:06, as an update from 4.0.3 through the file manager and the Android installer: 4.1.0 (47), opened without a crash. The debug app and all test files were removed from the TV afterwards.
 
+Published on December 25, 2026 as GitHub release `v4.1.0` (latest), tag on commit 7fdd91c of the branch `version-4.0.3`; the app code is the same as in 47cf1a2, which the APK was built from. APK SHA-256 `68ee5b527b1921403edb744807b3bb1f7a54a9fe46f4242fc3a2db18fb870df7`. The public download was fetched without signing in and is identical to the tested file. The update from 3.4.0 through Check for updates was not tried on a device. `main` still holds the 3.4.0 code and an older README.
+
 In the video editor, DOWN from the trim bar lands on Set END here; Set START here is one step LEFT.
 
 Still open: a real phone or tablet, network servers, disabling an app on a phone, and adding text in the photo editor by touch.
