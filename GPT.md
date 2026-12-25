@@ -4,10 +4,10 @@ This is the Kotlin Android project for File Manager Plus (called MB File Manager
 
 ## Build
 
-- Use JDK 17, Android SDK in `D:\Android\re2\tools\sdk`, Gradle 8.7, and `assembleRelease`.
+- Use JDK 17, the Android SDK (its location goes in the local `local.properties` file), Gradle 8.7, and `assembleRelease`.
 - The release signing settings are local in `keystore.properties`. Never commit that file, a keystore, or `local.properties`.
 - Bump `versionCode` and `versionName` for each TV update. Verify the output version in `app/build/outputs/apk/release/output-metadata.json`.
-- `build.cmd` sets the JDK (`D:\Android\re2\tools\jdk-17`) and a workspace Gradle cache (`D:\Android\re2\.gradle-mbfm`), because the user profile's `.gradle/native` directory can deny access to a lock file.
+- `build.cmd` sets the JDK and a separate Gradle cache folder, because a user profile's `.gradle/native` folder can deny access to a lock file. Edit its paths for your own machine.
 
 ## UI and navigation
 
@@ -34,7 +34,7 @@ This is the Kotlin Android project for File Manager Plus (called MB File Manager
 ## File safety and tests
 
 - `Ops.kt` performs copy and move; `Fs.kt` handles storage access. Replacements stage a new file before renaming it over the destination. Test Replace, cancel, Keep both, Skip, USB/SAF writes, and folder merges with disposable files and hash checks.
-- On the JAWWY TV, ADB-installed apps may be removed. Copy the APK to `/sdcard/Download`, open it inside the app, and use the Android package installer. Verify the package version with `dumpsys package` afterward.
+- On some Android TV devices, apps installed over ADB may be removed. Copy the APK to `/sdcard/Download`, open it inside the app, and use the Android package installer. Verify the package version with `dumpsys package` afterward.
 - Do not treat a successful build as proof that every feature works. `AI_MEMORY.md` records confirmed TV results and remaining checks. Add dated evidence when testing a feature.
 - Test builds contain a self-test that needs no screen: `adb shell am instrument -w com.mbclone.tvfilemanager.debug/com.mbclone.tvfm.SelfTest` (source in `app/src/debug`). It checks copy, replace, cancel, move, trash, ZIP, safe saving, text encodings, previews, Word, Excel, CSV and PDF reading, the device-control key and app extraction, and writes `MBFM_Test/selftest.txt`. The media and document checks need sample files in `MBFM_Test/media` and `MBFM_Test/docs`; the document checks are skipped without them.
 - `PhoneTest` (also in `app/src/debug`) uses the touch layout on a phone-sized display that exists only in memory: `adb shell am instrument -w --no-hidden-api-checks -e part files com.mbclone.tvfilemanager.debug/com.mbclone.tvfm.PhoneTest`, with the parts `files`, `screens`, `viewers`, `photo` and `video`. It taps, swipes, drags and pinches, checks the results, and saves pictures in `MBFM_Test/phone-shots`. Nothing appears on the TV, but run it while nobody is watching.
@@ -44,7 +44,7 @@ This is the Kotlin Android project for File Manager Plus (called MB File Manager
 
 ## Repository
 
-The project repository is `https://github.com/mbnetworku/MBFileManagerTV`. Push source changes only when the user explicitly asks in the active request. Keep signing material, APK outputs, local machine settings and build caches out of commits.
+The project repository is `https://github.com/mbnetworku/FileManagerPlus` (the old name `MBFileManagerTV` still redirects). Push source changes only when the user explicitly asks in the active request. Keep signing material, APK outputs, local machine settings and build caches out of commits.
 
 ## Downloads and security documentation
 
