@@ -95,3 +95,11 @@ Published on December 25, 2026 as GitHub release `v4.1.0` (latest), tag on commi
 In the video editor, DOWN from the trim bar lands on Set END here; Set START here is one step LEFT.
 
 Still open: a real phone or tablet, network servers, disabling an app on a phone, and adding text in the photo editor by touch.
+
+## Update (December 26, 2026): version 4.2.0, More apps
+
+The owner wants every app to offer the other apps for download, with an optional uninstall. Settings has a new section at the end, **More apps**: YouTV Plus, Music Player, Apple TV Home and AirPlay TV (`MoreApps.kt`). An app that is not installed can be downloaded; an installed one opens a menu with Open, Update (only when there is a newer public version) and Uninstall. Package name and certificate of a download are checked before Android's installer opens, and Android asks before it installs or removes anything.
+
+Settings now looks for newer versions of these apps when it opens, but only for the ones that are installed. The README says so.
+
+Checked on the TV with a test build that had one extra small app in the list: download, install, Open, Uninstall, and the row's text after each step. The final build without that entry is installed on the TV. Not checked: phones, Android 5 to 7.0 (GitHub's certificates may be refused there), a download without internet.

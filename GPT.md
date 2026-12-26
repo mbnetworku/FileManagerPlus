@@ -31,6 +31,8 @@ This is the Kotlin Android project for File Manager Plus (called MB File Manager
 - `ApkmInstaller.kt` installs `.apkm`, `.apks` and `.xapk` in one Android session and leaves out parts for other processors.
 - A normal app may not disable other apps. `Adb.kt` is a small client for the device's own debugging service at 127.0.0.1:5555. It needs debugging to be on and the user's one-time "Allow USB debugging?" approval, and then runs `pm disable-user` or `pm enable`. Never approve that question on the user's behalf. `AppTools.whyProtected` keeps the home screen, keyboard, Settings and core system apps from being disabled.
 
+- `MoreApps.kt` is the list of the owner's other apps at the end of Settings (download, open, update, uninstall). It checks the package name and the certificate before Android's installer opens. Release file names and keys of those apps are written there.
+
 ## File safety and tests
 
 - `Ops.kt` performs copy and move; `Fs.kt` handles storage access. Replacements stage a new file before renaming it over the destination. Test Replace, cancel, Keep both, Skip, USB/SAF writes, and folder merges with disposable files and hash checks.

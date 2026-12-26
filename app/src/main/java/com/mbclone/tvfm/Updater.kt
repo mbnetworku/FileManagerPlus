@@ -34,7 +34,8 @@ object Updater {
     /** Turns "v3.3.9" into [3,3,9] so versions compare numerically (3.10 > 3.9). */
     private fun parts(v: String) = v.trim().removePrefix("v").split('.', '-').map { it.toIntOrNull() ?: 0 }
 
-    private fun isNewer(remote: String, local: String): Boolean {
+    /** True when [remote] is a higher version than [local]. */
+    fun isNewer(remote: String, local: String): Boolean {
         val r = parts(remote); val l = parts(local)
         for (i in 0 until maxOf(r.size, l.size)) {
             val a = r.getOrElse(i) { 0 }; val b = l.getOrElse(i) { 0 }

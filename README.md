@@ -10,7 +10,7 @@ Browse your files, copy and move them, open documents and photos, play videos, c
   <img src="docs/assets/download-apk.svg" alt="Download the latest Android APK" width="280" height="64">
 </a>
 
-**Version 4.1.0** · Android 5.0+ · ARM 32/64-bit · [All releases](https://github.com/mbnetworku/FileManagerPlus/releases)
+**Version 4.2.0** · Android 5.0+ · ARM 32/64-bit · [All releases](https://github.com/mbnetworku/FileManagerPlus/releases)
 
 [Install](#install) · [Use it](#use-it) · [Network](#connect-to-a-network-computer-or-server) · [Help](#help) · [Security](SECURITY.md) · [Report a problem](https://github.com/mbnetworku/FileManagerPlus/issues/new)
 
@@ -90,6 +90,7 @@ Deleted files go to **Trash**, a hidden `.mbfm_trash` folder on the same drive, 
 | Theme | **White glass** (standard) or **Dark**. The app does not follow your device's dark mode. |
 | App control | Shows whether the app may disable and enable apps. **Remove** forgets that approval. |
 | Check for updates | Looks for a newer release on GitHub. |
+| More apps | Our other free apps: YouTV Plus, Music Player, Apple TV Home and AirPlay TV. Download, open, update or uninstall them. |
 
 The version number is shown at the top of the Settings screen.
 
@@ -128,12 +129,12 @@ Open **Apps** from the side panel (on a phone, from the menu).
 | --- | --- |
 | All files access ("Allow all files") | See and manage files in every folder, including USB drives and SD cards |
 | Network and Wi-Fi information | Reach your network servers and show the phone address on your Wi-Fi |
-| Internet | Connect to the servers you add, and to GitHub when you choose Check for updates |
+| Internet | Connect to the servers you add, and to GitHub for updates and our other apps (see below) |
 | Install and remove apps | Hand installing and uninstalling to Android's own screens |
 | Keep running in the background | Keep long copies and moves going |
 | Debugging approval (optional) | Only used when you disable or enable an app; Android asks you first |
 
-The app has no ads and no analytics libraries. It contacts GitHub only when you choose Check for updates, and it contacts the servers you add.
+The app has no ads and no analytics libraries. It contacts GitHub when you choose Check for updates, when you download one of our other apps, and when you open Settings while one of them is installed, to see if it has a newer version. It also contacts the servers you add.
 
 ## Security limits
 

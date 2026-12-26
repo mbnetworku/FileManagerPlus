@@ -12,6 +12,7 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var scr: Ui.Screen
     private val runs = ArrayList<(() -> Unit)?>()        // what pressing OK does, one entry per row
     private val prefs by lazy { getSharedPreferences("main", Context.MODE_PRIVATE) }
+    private val pictures = HashMap<String, android.graphics.drawable.Drawable?>()   // of the other apps, drawn once
 
     /** Builds the screen with one list of options. */
     override fun onCreate(b: Bundle?) {
@@ -24,7 +25,7 @@ class SettingsActivity : AppCompatActivity() {
         scr.list.focusAt(0)
     }
 
-    override fun onResume() { super.onResume(); render() }
+    override fun onResume() { super.onResume(); render(); MoreApps.refresh(this) { if (!isDestroyed) render() } }
 
     /** Writes the list again so every row shows its current value. */
     private fun render() {
@@ -54,6 +55,10 @@ class SettingsActivity : AppCompatActivity() {
         }
         item("Check for updates", "Looks for a newer release on GitHub", "", R.drawable.ic_refresh) { Updater.check(this) }
         item("How to use", byInput("Remote control buttons", "Touch controls"), "", R.drawable.ic_help) { help() }
+        head("MORE APPS")
+        for (a in MoreApps.ALL) {
+            rows.add(Row(a.name, a.about, MoreApps.word(this, a), pictures.getOrPut(a.pkg) { MoreApps.picture(this, a) })); runs.add { MoreApps.press(this, a) }
+        }
         scr.list.rows = rows
     }
 
